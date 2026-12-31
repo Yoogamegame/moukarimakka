@@ -1,0 +1,41 @@
+/* ---------- 地域制覇 ----------
+   地域の駅のうち、決まった数の駅に物件を持ち、しかもほかの社長よりいちばん多ければ「制覇」。
+   一時金が入り、3月の決算でその地域の収益が1.5倍になり、地図がその社長の色に染まる。抜かれると失う */
+const RGOF={};REGION.forEach(([,L],i)=>L.forEach(n=>RGOF[n]=i));
+const rgStations=i=>REGION[i][1].filter(isLive),rgNeed=n=>n<3?99:Math.max(2,Math.min(S.years<2?3:S.years<4?4:5,Math.ceil(n*.35)));
+const rgCount=(i,k)=>REGION[i][1].reduce((a,n)=>a+(PR[n].some(x=>S.own[x.id]===k)?1:0),0);
+const rgOwner=i=>{const need=rgNeed(rgStations(i).length),c=S.players.map((p,k)=>rgCount(i,k)),m=Math.max(...c);if(m<need)return -1;const w=c.indexOf(m);return c.filter(v=>v===m).length>1?(S.reg&&S.reg[i]!==undefined&&c[S.reg[i]]===m?S.reg[i]:-1):w};
+const rgMine=i=>Object.entries(S.reg||{}).filter(([,v])=>v===i).map(([k])=>+k);
+async function regions(){S.reg=S.reg||{};S.rgot=S.rgot||{};for(let i=0;i<REGION.length;i++){const now=rgOwner(i),was=S.reg[i]===undefined?-1:S.reg[i];if(now===was)continue;if(now<0)delete S.reg[i];else S.reg[i]=now;mapDirty();if(now<0){if(was>=0&&!FAST){const p=S.players[was];await heed(!p.cpu,()=>say(p,`「${REGION[i][0]}」の制覇が、くずれました…。`))}continue}
+  const p=S.players[now],q=was>=0?S.players[was]:null,first=!S.rgot[i+'.'+now];S.rgot[i+'.'+now]=1;const v=first?Math.round(2000*yf()):0;if(v)p.money+=v;hud();if(FAST)continue;
+  await heed(1,async()=>{const L=rgStations(i).map(n=>NODE[n]);hideWin();fit(L,Cam.base*.8);await wait(350);flood={i,k:now,t:performance.now()};Snd.fx('slam');Snd.fx('fan');Snd.duck();await Promise.all([pop(`${REGION[i][0]} 制覇！`,'y',1500),say(p,`${q?`${nameOf(q)}から、うばい取りました！\n`:''}「${REGION[i][0]}」を制覇！${v?` 一時金${fm(v)}。`:''}\n3月の決算で、この地域の収益が1.5倍になります！`)]);flood=null;mapDirty();lookN((cur||p).node)})}}
+let flood=null;
+/* 盤面に色をぬるための一覧 [駅の位置, 色, 濃さ] */
+washes=()=>{if(!S||!S.reg)return[];return Object.entries(S.reg).map(([i,k])=>[rgStations(+i).map(n=>NODE[n]),CH[S.players[k].ch].c,+i])};
+const rgLine=(id,k)=>{const i=RGOF[id],n=rgStations(i).length,w=S.reg?S.reg[i]:undefined;return`${REGION[i][0]}　${rgCount(i,k)}/${rgNeed(n)>n?n:rgNeed(n)}駅${w!==undefined?`（${S.players[w].name}が制覇中）`:''}`};
+const rgBook=k=>`<h3>地域制覇</h3>`+REGION.map(([n],i)=>[n,i,rgCount(i,k),rgNeed(rgStations(i).length),S.reg&&S.reg[i]]).filter(q=>q[3]<90).sort((a,b)=>(b[4]===k)-(a[4]===k)||b[2]/b[3]-a[2]/a[3]||a[1]-b[1]).map(([n,i,c,d,w])=>`<div class="row rg${w===k?' won':''}" style="--c:${w!==undefined?CH[S.players[w].ch].c:'transparent'}"><span>${n}<small>${w===k?'制覇中！ 決算の収益1.5倍':w!==undefined?S.players[w].name+'社長が制覇中':c>=d?'同じ数の社長がいて、まだ制覇できない':`あと${d-c}駅で制覇`}</small></span><span class="pips">${Array.from({length:d},(_,j)=>`<i class="${j<c?'on':''}"></i>`).join('')}</span></div>`).join('');
+/* ---------- 最終年 ---------- */
+const monthsLeft=()=>(S.years-S.y)*12+12-(S.m+8)%12,FIN=()=>S.years>1?12:3;
+const FRAY='<div class="rays"></div><div class="vig"></div>';
+const bars=(L,mx,cls='')=>`<div class="fb ${cls}">${L.map(([p,v,w])=>`<div class="fr" style="--c:${CH[p.ch].c}"><span class="fc">${face(CH[p.ch].i,w||'n')}</span><span class="nm">${esc(p.name)}</span><span class="tr"><i style="width:${Math.max(1.5,v/mx*100)}%"></i></span><b>${v}</b></div>`).join('')}</div>`;
+async function finalYear(){if(S.fin||monthsLeft()>FIN())return;S.fin=1;const L=[...S.players].sort((a,b)=>total(b)-total(a)),last=L[L.length-1],gap=total(L[0])-total(last);
+ if(!FAST){const s=$('#scene'),t0=TOK,mx=Math.max(1,total(L[0]));cur=null;hideWin();Snd.rate(1);Snd.play('final');Snd.fx('horn');s.className='fina';s.innerHTML=`${FRAY}<div class="ft"><h2 class="dela"><small>${fl(S.years>1?`${S.years}年勝負も、いよいよ大づめ`:'1年勝負も、いよいよ大づめ')}</small>${wv(S.years>1?'最終年、突入！':'あと3か月！')}</h2>${bars(L.map((p,i)=>[p,Math.max(0,total(p)),i===0?'j':i===L.length-1?'s':'n']),mx)}</div>`;s.querySelectorAll('.fr b').forEach((b,i)=>b.textContent=fm(total(L[i])));s.hidden=false;Snd.fx('slam');setTimeout(()=>Snd.fx('fan'),200);
+  await say('news',`1位と最下位の差は、${fm(gap)}！\n目的地の援助金が、ここから1.5倍になります。`);if(t0!==TOK)return NEVER;await say('oba',`${nameOf(last)}、まだまだ分かりません！\nこれを使って、逆転しましょう！`);s.hidden=true;s.innerHTML='';s.className='';hideWin()}
+ for(let i=0;i<2;i++)last.cards.push(pick(['near','dice4','upset','aim','dice5','stop','pull','again','urite'].filter(k=>!last.cards.includes(k))));if(!FAST)await say(last,`「${last.cards.slice(-2).map(k=>CD[k][0]).join('」「')}」をもらった！`);await trim(last)}
+/* 残り3か月からは、毎月カウントダウン */
+async function countdown(){const n=monthsLeft();if(FAST||n>3||S.years===1&&n===3)return;Snd.fx(n===1?'slam':'horn');await pop(n===1?'泣いても笑っても、最後の月！':`あと${n}か月！`,'y',1300)}
+/* ---------- 表彰 ----------
+   1つの賞は、全員の総資産の平均の8%（5年以上の勝負では5%）。同点なら全員がもらえる。短い勝負ほど必要な駅の数も少ない */
+const AWARD=[['goal','一番のり賞','目的地にいちばん多く着いた社長',p=>p.goal,'回'],['st','スタンプ賞','いちばん多くの駅をめぐった社長',p=>p.st.length,'駅'],['own','大地主賞','いちばん多くの物件を持つ社長',p=>propsOf(p).length,'件'],['used','カード名人賞','いちばん多くカードを使った社長',p=>p.used||0,'枚'],['spm','がまん賞','スッカラカンに、いちばん長くとりつかれた社長',p=>p.spm,'か月']];
+async function awards(){const v=Math.max(1000,Math.round(S.players.reduce((a,p)=>a+Math.max(0,total(p)),0)/S.players.length*(S.years<4?.08:.05)/100)*100),s=$('#scene'),t0=TOK,won=[];
+ if(!FAST){cur=null;SHARE=true;Snd.rate(1);Snd.play('award');s.className='fina gold';s.innerHTML=`${FRAY}<div class="ft"><h2 class="dela"><small>${fl('総資産に上乗せ！')}</small>${wv('表彰式')}</h2></div>`;s.hidden=false;Snd.fx('fan');await say('news',`5つの賞を発表します。\n1つにつき、賞金${fm(v)}！ まだ順位は分かりませんよ〜！`);if(t0!==TOK)return NEVER}
+ for(const[k,n,x,f,u]of AWARD){const c=S.players.map(f),m=Math.max(...c),W=m>0?S.players.filter((p,i)=>c[i]===m):[];W.forEach(p=>p.money+=v);won.push([n,W,m+u]);if(FAST)continue;
+  s.innerHTML=`${FRAY}<div class="ft"><h2 class="dela"><small>${fl(x)}</small>${wv(n)}</h2>${bars(S.players.map((p,i)=>[p,c[i]]),Math.max(1,m),'zero')}</div>`;const R=[...s.querySelectorAll('.fr')];hideWin();Snd.fx('roll');let skip=false;adv=()=>{skip=true};const T0=performance.now(),D=2100;
+  await new Promise(r=>{const g=now=>{if(t0!==TOK)return;const e=skip||HOLD?1:Math.min(1,(now-T0)/D);R.forEach((q,i)=>{const w=Math.min(c[i],Math.ceil(m*e));q.querySelector('i').style.width=Math.max(1.5,w/Math.max(1,m)*100)+'%';q.querySelector('b').textContent=w+u});e<1?requestAnimationFrame(g):r()};requestAnimationFrame(g)});adv=null;if(t0!==TOK)return NEVER;
+  R.forEach((q,i)=>q.classList.add(W.includes(S.players[i])?'win':'lose'));Snd.fx('slam');Snd.fx('fan');W.forEach(p=>{R[S.players.indexOf(p)].querySelector('.fc').innerHTML=face(CH[p.ch].i,'j')});MD='j';await say(W[0]||'news',W.length>1?`${W.map(nameOf).join('と')}が同点！\nそれぞれ賞金${fm(v)}！`:W.length?`${k==='spm'?'つらかったけれど、がまんしたかいがありました…！':'やりました！ ありがとうございます！'}\n賞金${fm(v)}です！`:'今回は、該当する社長がいませんでした。');MD='n';if(t0!==TOK)return NEVER}
+ S.players.forEach(p=>p.hist[p.hist.length-1]=total(p));return won}
+/* 総資産の棒が全員いっしょにのびて、下の順位から止まっていく */
+async function raceShow(){const s=$('#scene'),t0=TOK,L=S.players,T=L.map(total),mx=Math.max(1,...T),so=[...T].sort((a,b)=>a-b);s.className='fina gold';s.innerHTML=`${FRAY}<div class="ft"><h2 class="dela">${wv('結果発表')}</h2>${bars(L.map(p=>[p,0]),1,'zero')}</div>`;hideWin();Snd.stop();Snd.play('final');Snd.fx('roll');const R=[...s.querySelectorAll('.fr')],D=6200,T0=performance.now(),stop=L.map(()=>0);let skip=false,rl=0;adv=()=>{skip=true};
+ // 最後の2人がならぶあたりから、ゆっくりのびる
+ const second=so.length>1?Math.max(0,so[so.length-2])/mx:.6,ez=u=>u<.62?second*.96*(1-(1-u/.62)**2):second*.96+(1-second*.96)*((u-.62)/.38)**1.6;
+ await new Promise(r=>{const g=now=>{if(t0!==TOK)return;const u=skip?1:Math.min(1,(now-T0)/D),v=mx*ez(u);R.forEach((q,i)=>{const w=Math.min(Math.max(0,T[i]),v);q.querySelector('i').style.width=Math.max(1.5,w/mx*100)+'%';q.querySelector('b').textContent=fm(T[i]<0&&v>0?T[i]:Math.round(w/10)*10);if(!stop[i]&&(v>=T[i]||u>=1)){stop[i]=1;q.querySelector('b').textContent=fm(T[i]);const rk=T.filter(x=>x>T[i]).length+1;q.classList.add(rk===1?'win':'lose');q.querySelector('.nm').insertAdjacentHTML('beforebegin',`<em>${rk}位</em>`);q.querySelector('.fc').innerHTML=face(CH[L[i].ch].i,rk===1?'j':rk===L.length?'s':'n');Snd.fx(rk===1?'slam':'land')}});if(now-rl>900&&u<.95){rl=now;Snd.fx('roll')}u<1?requestAnimationFrame(g):r()};requestAnimationFrame(g)});adv=null;if(t0!==TOK)return NEVER;Snd.fx('fan');await wait(1600);s.hidden=true;s.innerHTML='';s.className=''}
