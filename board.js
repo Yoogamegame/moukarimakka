@@ -34,7 +34,7 @@ function resize(){VW=cv.clientWidth;VH=cv.clientHeight;DPR=Math.min(devicePixelR
 const rem=()=>parseFloat(getComputedStyle(document.documentElement).fontSize);
 /* 下の枠の、本当の高さをはかって、見えている所のまん中に合わせる */
 let wt_=[0,0];const winTop=()=>{const n=performance.now();if(n-wt_[0]>140){const b=$(picks&&$('#opts').childElementCount?'#win':'#talk').getBoundingClientRect();wt_=[n,b.height?b.top:VH*.7]}return wt_[1]};
-function area(){const r=rem();return wide?{l:0,r:$('#ps').hidden?0:13*r,t:r,b:$('#win').hidden?r:Math.min(VH*.5,Math.max(4*r,VH-winTop()+(picks?r*.6:0)))}:{l:0,r:0,t:8.5*r,b:$('#win').hidden?2*r:12*r}}
+function area(){const r=rem();return wide&&Cam.all?{l:0,r:0,t:$('#hud').hidden?r:3.3*r,b:picks||$('#win').hidden?.5*r:Math.max(.5*r,VH-winTop())}:wide?{l:0,r:0,t:$('#hud').hidden?r:3.5*r,b:$('#win').hidden?r:Math.min(VH*.5,Math.max(4*r,VH-winTop()+(picks?r*.6:0)))}:{l:0,r:0,t:8.5*r,b:$('#win').hidden?2*r:12*r}}
 let inset={l:0,r:0,t:0,b:0};
 const mid=()=>[(inset.l+VW-inset.r)/2,(inset.t+VH-inset.b)/2];
 /* Cam.all＝全体図。簡単な絵で一気に切りかえ、ふだんの盤面はそこまで引けないようにして軽くする */
@@ -42,8 +42,8 @@ function look(x,y,z){if(Cam.all){Cam.all=false;stat.key='';Cam.x=x;Cam.y=y;Cam.z
 const follow=(x,y)=>{if(Cam.all)look(x,y);Cam.free=false;Cam.tx=x;Cam.ty=y};
 const lookN=(id,z)=>look(NODE[id].x,NODE[id].y,z);
 function fit(pts,max=Cam.base){const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y),a=Math.min(...xs),b=Math.max(...xs),c=Math.min(...ys),d=Math.max(...ys);const w=VW-inset.l-inset.r-40,h=VH-inset.t-inset.b-40;look((a+b)/2,(c+d)/2,Math.max(ZMIN(),Math.min(max,w/(b-a+110),h/((d-c)*TILT+130))))}
-function fitAll(l=0){const w=VW-inset.l-inset.r-l-30,h=VH-inset.t-inset.b-20,W=GEO.W-1000,H=GEO.H-1000;Cam.z=Cam.tz=Math.min(w/(W+160),h/(H*TILT+260));Cam.x=Cam.tx=GEO.W/2-l/2/Cam.z;Cam.y=Cam.ty=GEO.H/2;Cam.all=true;Cam.free=false;stat.key=''}
-function toggleAll(id){if(Cam.all){const o=NODE[id];look(o.x,o.y,Cam.pz)}else{Cam.pz=Math.max(ZMIN(),Cam.tz);fitAll(wide&&$('#opts').childElementCount>2?17*rem():0)}}
+function fitAll(l=0){Cam.all=true;$('#app').classList.toggle('allm',!!(wide&&picks));if(wide)inset=area();const w=VW-inset.l-inset.r-l-30,h=VH-inset.t-inset.b-20,W=GEO.W-1000,H=GEO.H-1000;Cam.z=Cam.tz=Math.min(w/(W+160),h/(H*TILT+260));Cam.x=Cam.tx=GEO.W/2-l/2/Cam.z;Cam.y=Cam.ty=GEO.H/2;Cam.all=true;Cam.free=false;stat.key=''}
+function toggleAll(id){if(Cam.all){const o=NODE[id];look(o.x,o.y,Cam.pz)}else{Cam.pz=Math.max(ZMIN(),Cam.tz);fitAll()}}
 const toS=(x,y)=>{const[m,n]=mid();return[(x-Cam.x)*Cam.z+m,(y-Cam.y)*Cam.z*TILT+n]};
 const toW=(sx,sy)=>{const[m,n]=mid();return[(sx-m)/Cam.z+Cam.x,(sy-n)/Cam.z/TILT+Cam.y]};
 /* ---- 四季の色 ---- */
@@ -153,7 +153,7 @@ function clr(X,Y,l,r,R){const o=picks&&picks.map.size?NODE[picks.path&&picks.at|
 function left(cx,o,n,col,y){upright(cx,o.x,o.y,Cam.all?.62/Cam.z:1);y+=2*Math.sin(clock*5);cx.textAlign='center';cx.textBaseline='middle';cx.fillStyle='#141a3c';rr(cx,-31,y-15,62,30,15);cx.fillStyle=col;rr(cx,-28.5,y-12.5,57,25,12.5);cx.fillStyle='#fff';cx.font='400 17px '+FONT;cx.fillText('あと'+n,0,y+.5)}
 function render(t){const dt=Math.min(.05,(t-last)/1000||.016);last=t;clock+=dt;
  if(!$('#title').hidden||!$('#op').hidden||!$('#pad').hidden||!$('#scene').hidden)return;
- roam(dt);const g=area(),k=Math.min(1,dt*7);for(const e in g)inset[e]+=(g[e]-inset[e])*k;
+ roam(dt);$('#app').classList.toggle('allm',!!(Cam.all&&wide&&picks));const g=area(),k=Math.min(1,dt*7);for(const e in g)inset[e]+=(g[e]-inset[e])*k;
  if(!Cam.free){Cam.x+=(Cam.tx-Cam.x)*k;Cam.y+=(Cam.ty-Cam.y)*k;Cam.z*=(Cam.tz/Cam.z)**k;if(Math.abs(Cam.tx-Cam.x)+Math.abs(Cam.ty-Cam.y)<.3&&Math.abs(Cam.tz-Cam.z)<.001){Cam.x=Cam.tx;Cam.y=Cam.ty;Cam.z=Cam.tz}}
  // 背景は画面より広めに描いてためておき、動いている間はずらして使う。はみ出すか、拡大率が変わって止まったら描き直す
  const[m,n]=mid(),pos=[Cam.x.toFixed(1),Cam.y.toFixed(1),Cam.z.toFixed(4),m.toFixed(1),n.toFixed(1)].join(),moved=pos!==stat.pos;if(moved)stat.mt=t;stat.pos=pos;const still=!moved&&(t-stat.mt>160||!Cam.free);
@@ -194,7 +194,7 @@ function render(t){const dt=Math.min(.05,(t-last)/1000||.016);last=t;clock+=dt;
  // 制覇した瞬間：色がわっと広がる
  if(typeof flood!=='undefined'&&flood){const u=Math.min(1,(performance.now()-flood.t)/900);world(cx);cx.fillStyle=CH[S.players[flood.k].ch].c;cx.globalAlpha=.5*(1-u*.75);cx.beginPath();for(const o of rgStations(flood.i).map(n=>NODE[n])){const r=60+260*(1-(1-u)**3);cx.moveTo(o.x+r,o.y);cx.arc(o.x,o.y,r,0,7)}cx.fill();cx.globalAlpha=1}
  // 目的地が画面の外にあるときは、画面のはしの矢印で方向を示す
- if(goal&&S&&!Cam.all){const o=NODE[goal],R=rem();if(t-(stat.wt||0)>150){stat.wt=t;stat.wy=$('#win').hidden?VH:$('#win').getBoundingClientRect().top}const[x,y]=toS(o.x,o.y),l=2.4*R,r=VW-(wide?15.6:5)*R,u=(wide?6.2:10.6)*R,d=Math.max(u+3*R,stat.wy-2.6*R);
+ if(goal&&S&&!Cam.all){const o=NODE[goal],R=rem();if(t-(stat.wt||0)>150){stat.wt=t;stat.wy=$('#win').hidden?VH:$('#win').getBoundingClientRect().top}const[x,y]=toS(o.x,o.y),l=2.4*R,r=VW-(wide?2.6:5)*R,u=(wide?5.2:10.6)*R,d=Math.max(u+3*R,stat.wy-2.6*R);
   if(x<l-R||x>r+R||y<u-2*R||y>d+R){const mx=(l+r)/2,my=(u+d)/2,vx=x-mx,vy=y-my,q=Math.min(vx?((vx>0?r:l)-mx)/vx:9e9,vy?((vy>0?d:u)-my)/vy:9e9),Y=my+vy*q,a=Math.atan2(vy,vx),X=clr(mx+vx*q,Y,l,r,R),B=.22*R*Math.sin(clock*5);
    const at=picks&&picks.map.size?(picks.path&&picks.at||picks.cur):cur&&cur.node,v=at?dist(goal)[at]:null,T=sign(goal)+(v===null?'':v?' '+v+'マス':' 到着');cx.setTransform(DPR,0,0,DPR,0,0);cx.save();cx.translate(X+Math.cos(a)*B,Y+Math.sin(a)*B);cx.rotate(a);cx.lineJoin='round';cx.beginPath();cx.moveTo(1.75*R,0);cx.lineTo(.5*R,-1.15*R);cx.lineTo(.5*R,-.5*R);cx.lineTo(-1.1*R,-.5*R);cx.lineTo(-1.1*R,.5*R);cx.lineTo(.5*R,.5*R);cx.lineTo(.5*R,1.15*R);cx.closePath();cx.strokeStyle='#141a3c';cx.lineWidth=.62*R;cx.stroke();cx.strokeStyle='#fff';cx.lineWidth=.34*R;cx.stroke();cx.fillStyle='#e23b2e';cx.fill();cx.restore();
    cx.font='400 '+.98*R+'px '+FONT;cx.textAlign='center';cx.textBaseline='middle';const w=cx.measureText(T).width/2+.5*R,ty=Y+(Math.sin(a)>.35?-1.95:1.95)*R,tx=Math.max(w+.4*R,Math.min(r+2.1*R-w,X));cx.fillStyle='#141a3c';rr(cx,tx-w-2,ty-.8*R-2,w*2+4,1.6*R+4,.5*R);cx.fillStyle='#e23b2e';rr(cx,tx-w,ty-.8*R,w*2,1.6*R,.4*R);cx.fillStyle='#fff';cx.fillText(T,tx,ty+1)}}
@@ -210,7 +210,7 @@ function render(t){const dt=Math.min(.05,(t-last)/1000||.016);last=t;clock+=dt;
 const loop=t=>{requestAnimationFrame(loop);try{render(t)}catch(e){if(!loop.e){loop.e=1;console.error(e)}}};
 /* ---- 指・マウス ---- */
 setEra(null);
-let onTap=()=>{};
+let onTap=()=>{};const ex=e=>e.clientX-cv.getBoundingClientRect().left,ey=e=>e.clientY-cv.getBoundingClientRect().top;
 /* 画面の (sx,sy) を動かさずに拡大・縮小する */
 function zoomAt(sx,sy,z,px=sx,py=sy){const[u,v]=toW(px,py);Cam.free=true;Cam.z=Math.max(ZMIN(),Math.min(ZMAX(),z));const[a,b]=toW(sx,sy);Cam.x+=u-a;Cam.y+=v-b;Cam.x=Math.max(0,Math.min(GEO.W,Cam.x));Cam.y=Math.max(0,Math.min(GEO.H,Cam.y));Cam.tx=Cam.x;Cam.ty=Cam.y;Cam.tz=Cam.z}
 /* ボタン・キー用：なめらかに一段ずつ */
@@ -222,11 +222,11 @@ function roam(dt){const ok=picks&&$('#modal').hidden&&$('#scene').hidden;let x=o
  Cam.free=true;Cam.x=Math.max(0,Math.min(GEO.W,Cam.x+x*v));Cam.y=Math.max(0,Math.min(GEO.H,Cam.y+y*v/TILT));Cam.tx=Cam.x;Cam.ty=Cam.y;Cam.tz=Cam.z;if(picks.aimed)picks.aimed()}
 function zoomStep(d){if(Cam.all){if(d>0){look(Cam.x,Cam.y,ZMIN());Cam.free=false}return}if(Cam.free){Cam.tx=Cam.x;Cam.ty=Cam.y;Cam.tz=Cam.z}Cam.free=false;Cam.tz=Math.max(ZMIN(),Math.min(ZMAX(),Cam.tz*(d>0?1.3:1/1.3)))}
 {const pt=new Map();let mv=0,two=false,last2=null;const pair=()=>{const[a,b]=[...pt.values()];return[(a[0]+b[0])/2,(a[1]+b[1])/2,Math.hypot(a[0]-b[0],a[1]-b[1])]};
- cv.addEventListener('pointerdown',e=>{if(!pt.size){mv=0;two=false}pt.set(e.pointerId,[e.clientX,e.clientY]);if(pt.size>=2){two=true;last2=pair()}try{cv.setPointerCapture(e.pointerId)}catch(_){}});
- cv.addEventListener('pointermove',e=>{const p=pt.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];mv+=Math.abs(dx)+Math.abs(dy);if(pt.size<2&&mv<9)return;p[0]=e.clientX;p[1]=e.clientY;
+ cv.addEventListener('pointerdown',e=>{if(!pt.size){mv=0;two=false}pt.set(e.pointerId,[ex(e),ey(e)]);if(pt.size>=2){two=true;last2=pair()}try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+ cv.addEventListener('pointermove',e=>{const p=pt.get(e.pointerId);if(!p)return;const dx=ex(e)-p[0],dy=ey(e)-p[1];mv+=Math.abs(dx)+Math.abs(dy);if(pt.size<2&&mv<9)return;p[0]=ex(e);p[1]=ey(e);
   if(pt.size>=2){const[x,y,d]=pair(),[u,v,q]=last2;if(Cam.all){if(d>q*1.04){look(...toW(x,y),ZMIN());Cam.free=true;last2=[x,y,d]}return}zoomAt(x,y,Cam.z*d/Math.max(20,q),u,v);last2=[x,y,d];return}
   Cam.free=true;Cam.x=Math.max(0,Math.min(GEO.W,Cam.x-dx/Cam.z));Cam.y=Math.max(0,Math.min(GEO.H,Cam.y-dy/Cam.z/TILT));Cam.tx=Cam.x;Cam.ty=Cam.y;Cam.tz=Cam.z;if(picks&&picks.free)picks.aimed()});
- const up=e=>{if(!pt.delete(e.pointerId))return;if(pt.size>=2)last2=pair();if(!pt.size&&!two&&mv<9&&e.type==='pointerup')onTap(...toW(e.clientX,e.clientY))};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+ const up=e=>{if(!pt.delete(e.pointerId))return;if(pt.size>=2)last2=pair();if(!pt.size&&!two&&mv<9&&e.type==='pointerup')onTap(...toW(ex(e),ey(e)))};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
  // iPhone で、ページ全体の拡大に指を取られないようにする
  for(const k of['gesturestart','gesturechange','touchmove'])cv.addEventListener(k,e=>{if(e.cancelable)e.preventDefault()},{passive:false});
- cv.addEventListener('wheel',e=>{e.preventDefault();if(Cam.all){if(e.deltaY<0){look(...toW(e.clientX,e.clientY),ZMIN());Cam.free=true}return}zoomAt(e.clientX,e.clientY,Cam.z*Math.exp(-e.deltaY*.0012))},{passive:false})}
+ cv.addEventListener('wheel',e=>{e.preventDefault();if(Cam.all){if(e.deltaY<0){look(...toW(ex(e),ey(e)),ZMIN());Cam.free=true}return}zoomAt(ex(e),ey(e),Cam.z*Math.exp(-e.deltaY*.0012))},{passive:false})}

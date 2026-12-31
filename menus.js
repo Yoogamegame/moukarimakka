@@ -60,11 +60,14 @@ async function pair(L){const old=CTL;CTL={};const H=L.map((p,i)=>[p,i]).filter((
   $('#opts').innerHTML='';backFn=null;if(got===false){CTL=old;return false}if(got===null){CTL={};return}if(CTL[got]!==undefined){Snd.fx('no');await notice(p,`${devName(got)}は、もう${nameOf(L[CTL[got]])}が使っています。\n別のコントローラーを使ってください。`);continue}CTL[got]=i;Snd.fx('fan');rumble(got,200);await notice(p,`${devName(got)}は${nameOf(p)}のコントローラーになりました！`);break}}}
 
 /* 設定。変えてもその場で切りかわる。中の画面からは、設定にもどってくる */
+/* 画面の形：16:9 は、スマホを映したテレビで「拡大」を使うとき用。左右に黒い帯が付き、大事なものが切れない */
+function scrForm(v){try{if(v)localStorage.setItem('moukarimakka.frame',v)}catch(e){}let f=v;if(!f)try{f=localStorage.getItem('moukarimakka.frame')}catch(e){}f=f==='b'?'b':'a';document.documentElement.classList.toggle('f169',f==='b');resize();mapDirty();return f}
+scrForm();
 async function menu(){if(!S||!$('#modal').hidden||!$('#scene').hidden)return;const f=document.activeElement,keep=$('#txt').textContent;pauseOn();const t=TOK;let foc='';
  const go=(v,n,q)=>`<button class="it nx" data-v="${v}"><span>${n}</span><small>${q}</small></button>`;
  for(;;){const nc=Object.keys(CTL).length;
-  const v=await sheet(`<h2 class="mn">設定</h2><div id="list">${sgRow('snd','音',[['あり'],['なし']])}${sgRow('speed',...RSET.speed)}${sgRow('quick',...RSET.quick)}<hr>${go('h','あそびかた','')}${go('z','カード図鑑',CKEYS.length+'種類')}${S.players.some(p=>!p.cpu)?go('p','だれが使うか',nc?nc+'台':'1台を回して使う'):''}${go('k','リモコンのボタン','調べる・覚えさせる')}${go('q','中断してタイトルへ','')}</div><div id="foot"><button class="btn bk" data-first>${BK}</button></div>`,(s,f)=>{
-   sgWire(s,'snd',[['あり',true],['なし',false]],()=>Snd.on,()=>$('#bsnd').onclick());sgWire(s,'speed',RSET.speed[1],()=>S.speed>1?1.4:S.speed<1?.45:1,v=>S.speed=v);sgWire(s,'quick',RSET.quick[1],()=>S.quick===0?0:1,v=>S.quick=v);
+  const v=await sheet(`<h2 class="mn">設定</h2><div id="list">${sgRow('snd','音',[['あり'],['なし']])}${sgRow('speed',...RSET.speed)}${sgRow('quick',...RSET.quick)}${wide?sgRow('frame','画面の形',[['ぴったり'],['16:9']]):''}<hr>${go('h','あそびかた','')}${go('z','カード図鑑',CKEYS.length+'種類')}${S.players.some(p=>!p.cpu)?go('p','だれが使うか',nc?nc+'台':'1台を回して使う'):''}${go('k','リモコンのボタン','調べる・覚えさせる')}${go('q','中断してタイトルへ','')}</div><div id="foot"><button class="btn bk" data-first>${BK}</button></div>`,(s,f)=>{
+   sgWire(s,'snd',[['あり',true],['なし',false]],()=>Snd.on,()=>$('#bsnd').onclick());sgWire(s,'speed',RSET.speed[1],()=>S.speed>1?1.4:S.speed<1?.45:1,v=>S.speed=v);sgWire(s,'quick',RSET.quick[1],()=>S.quick===0?0:1,v=>S.quick=v);if(wide)sgWire(s,'frame',[['ぴったり','a'],['16:9','b']],()=>scrForm(),v=>scrForm(v));
    s.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{Snd.fx('ok');f(b.dataset.v)});s.querySelector('.bk').onclick=()=>backFn();if(foc){s.querySelector('[data-first]').removeAttribute('data-first');s.querySelector(`[data-v="${foc}"]`).dataset.first=''}},'0',1);
   if(t!==TOK)return;foc=v;
   if(v==='h')await help(1);else if(v==='k')await remote(1);else if(v==='z')await zukan();

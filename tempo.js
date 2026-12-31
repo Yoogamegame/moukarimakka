@@ -19,7 +19,7 @@ const justHeld=()=>performance.now()-heldAt<120;
  addEventListener('click',e=>{if(justHeld()){e.stopPropagation();e.preventDefault()}},true);
  addEventListener('keydown',e=>{if(S&&e.repeat&&keyAct(e)==='ok')hold(true)},true);addEventListener('keyup',e=>{if(keyAct(e)==='ok')hold(false)},true)}
 /* 早送りできるときだけ、右下に印を出す */
-setInterval(()=>{const e=$('#ff');if(!e)return;const on=!!(S&&$('#title').hidden&&$('#op').hidden&&$('#pad').hidden&&(HOLD||cur&&cur.cpu&&S.players.some(p=>!p.cpu)&&!INP_open()));if(e.hidden===on)e.hidden=!on},160);
+setInterval(()=>{const e=$('#ff');if(!e||typeof S==='undefined')return;const on=!!(S&&$('#title').hidden&&$('#op').hidden&&$('#pad').hidden&&(HOLD||cur&&cur.cpu&&S.players.some(p=>!p.cpu)&&!INP_open()));if(e.hidden===on)e.hidden=!on},160);
 /* 長押しで、画像の保存メニューなどを出さない */
 addEventListener('contextmenu',e=>{if(!e.target.closest('input'))e.preventDefault()});addEventListener('dragstart',e=>e.preventDefault());
 /* 別のアプリやタブに行っている間は、音もゲームも止めて待つ */
