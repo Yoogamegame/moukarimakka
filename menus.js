@@ -60,7 +60,7 @@ async function pair(L){const old=CTL;CTL={};const H=L.map((p,i)=>[p,i]).filter((
   $('#opts').innerHTML='';backFn=null;if(got===false){CTL=old;return false}if(got===null){CTL={};return}if(CTL[got]!==undefined){Snd.fx('no');await notice(p,`${devName(got)}は、もう${nameOf(L[CTL[got]])}が使っています。\n別のコントローラーを使ってください。`);continue}CTL[got]=i;Snd.fx('fan');rumble(got,200);await notice(p,`${devName(got)}は${nameOf(p)}のコントローラーになりました！`);break}}}
 
 /* 設定。変えてもその場で切りかわる。中の画面からは、設定にもどってくる */
-/* 画面の形：16:9 は、スマホを映したテレビで「拡大」を使うとき用。左右に黒い帯が付き、大事なものが切れない */
+/* 画面の形：16:9 は、スマホを映したテレビで「拡大」を使うとき用。地図と絵は画面いっぱいのまま、文字とボタンだけ内側へ寄せるので、大事なものが切れない */
 function scrForm(v){try{if(v)localStorage.setItem('moukarimakka.frame',v)}catch(e){}let f=v;if(!f)try{f=localStorage.getItem('moukarimakka.frame')}catch(e){}f=f==='b'?'b':'a';document.documentElement.classList.toggle('f169',f==='b');resize();mapDirty();return f}
 scrForm();
 async function menu(){if(!S||!$('#modal').hidden||!$('#scene').hidden)return;const f=document.activeElement,keep=$('#txt').textContent;pauseOn();const t=TOK;let foc='';

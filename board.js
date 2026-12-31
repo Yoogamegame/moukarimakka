@@ -34,7 +34,7 @@ function resize(){VW=cv.clientWidth;VH=cv.clientHeight;DPR=Math.min(devicePixelR
 const rem=()=>parseFloat(getComputedStyle(document.documentElement).fontSize);
 /* 下の枠の、本当の高さをはかって、見えている所のまん中に合わせる */
 let wt_=[0,0];const winTop=()=>{const n=performance.now();if(n-wt_[0]>140){const b=$(picks&&$('#opts').childElementCount?'#win':'#talk').getBoundingClientRect();wt_=[n,b.height?b.top:VH*.7]}return wt_[1]};
-function area(){const r=rem();return wide&&Cam.all?{l:0,r:0,t:$('#hud').hidden?r:3.3*r,b:picks||$('#win').hidden?.5*r:Math.max(.5*r,VH-winTop())}:wide?{l:0,r:0,t:$('#hud').hidden?r:3.5*r,b:$('#win').hidden?r:Math.min(VH*.5,Math.max(4*r,VH-winTop()+(picks?r*.6:0)))}:{l:0,r:0,t:8.5*r,b:$('#win').hidden?2*r:12*r}}
+function area(){const r=rem(),x=wide&&document.documentElement.classList.contains('f169')?Math.max(0,(VW-VH*16/9)/2):0;return wide&&Cam.all?{l:x,r:x,t:$('#hud').hidden?r:3.3*r,b:picks||$('#win').hidden?.5*r:Math.max(.5*r,VH-winTop())}:wide?{l:x,r:x,t:$('#hud').hidden?r:3.5*r,b:$('#win').hidden?r:Math.min(VH*.5,Math.max(4*r,VH-winTop()+(picks?r*.6:0)))}:{l:0,r:0,t:8.5*r,b:$('#win').hidden?2*r:12*r}}
 let inset={l:0,r:0,t:0,b:0};
 const mid=()=>[(inset.l+VW-inset.r)/2,(inset.t+VH-inset.b)/2];
 /* Cam.all＝全体図。簡単な絵で一気に切りかえ、ふだんの盤面はそこまで引けないようにして軽くする */
