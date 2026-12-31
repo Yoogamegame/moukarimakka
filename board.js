@@ -30,9 +30,11 @@ const cv=$('#cv'),cx=cv.getContext('2d');
 const Cam={x:3300,y:4050,z:1,tx:3300,ty:4050,tz:1,base:1,free:false,all:false};
 const ZMIN=()=>Cam.base*.5,ZMAX=()=>Cam.base*1.7;
 let VW=0,VH=0,DPR=1,wide=true;
-function resize(){VW=cv.clientWidth;VH=cv.clientHeight;DPR=Math.min(devicePixelRatio||1,VW*VH>1.6e6?1.5:2.5);cv.width=Math.round(VW*DPR);cv.height=Math.round(VH*DPR);wide=VW>VH;Cam.base=wide?Math.max(.62,Math.min(2.7,VH/500)):Math.max(.95,Math.min(2.1,VW/370));Cam.tz=Cam.base;stat.key=''}
+function resize(){VW=cv.clientWidth;VH=cv.clientHeight;DPR=Math.min(devicePixelRatio||1,VW*VH>1.6e6?1.5:2.5);cv.width=Math.round(VW*DPR);cv.height=Math.round(VH*DPR);wide=VW>VH;Cam.base=wide?Math.max(.9,Math.min(3.6,VH/350))/* テレビで見ても、駅名と電車が読める大きさ */:Math.max(.95,Math.min(2.1,VW/370));Cam.tz=Cam.base;stat.key=''}
 const rem=()=>parseFloat(getComputedStyle(document.documentElement).fontSize);
-function area(){const r=rem();return wide?{l:0,r:$('#ps').hidden?0:13*r,t:r,b:$('#win').hidden?r:(picks&&picks.map.size?13:9)*r}:{l:0,r:0,t:8.5*r,b:$('#win').hidden?2*r:12*r}}
+/* 下の枠の、本当の高さをはかって、見えている所のまん中に合わせる */
+let wt_=[0,0];const winTop=()=>{const n=performance.now();if(n-wt_[0]>140){const b=$(picks&&$('#opts').childElementCount?'#win':'#talk').getBoundingClientRect();wt_=[n,b.height?b.top:VH*.7]}return wt_[1]};
+function area(){const r=rem();return wide?{l:0,r:$('#ps').hidden?0:13*r,t:r,b:$('#win').hidden?r:Math.min(VH*.5,Math.max(4*r,VH-winTop()+(picks?r*.6:0)))}:{l:0,r:0,t:8.5*r,b:$('#win').hidden?2*r:12*r}}
 let inset={l:0,r:0,t:0,b:0};
 const mid=()=>[(inset.l+VW-inset.r)/2,(inset.t+VH-inset.b)/2];
 /* Cam.all＝全体図。簡単な絵で一気に切りかえ、ふだんの盤面はそこまで引けないようにして軽くする */
@@ -151,7 +153,7 @@ function clr(X,Y,l,r,R){const o=picks&&picks.map.size?NODE[picks.path&&picks.at|
 function left(cx,o,n,col,y){upright(cx,o.x,o.y,Cam.all?.62/Cam.z:1);y+=2*Math.sin(clock*5);cx.textAlign='center';cx.textBaseline='middle';cx.fillStyle='#141a3c';rr(cx,-31,y-15,62,30,15);cx.fillStyle=col;rr(cx,-28.5,y-12.5,57,25,12.5);cx.fillStyle='#fff';cx.font='400 17px '+FONT;cx.fillText('あと'+n,0,y+.5)}
 function render(t){const dt=Math.min(.05,(t-last)/1000||.016);last=t;clock+=dt;
  if(!$('#title').hidden||!$('#op').hidden||!$('#pad').hidden||!$('#scene').hidden)return;
- const g=area(),k=Math.min(1,dt*7);for(const e in g)inset[e]+=(g[e]-inset[e])*k;
+ roam(dt);const g=area(),k=Math.min(1,dt*7);for(const e in g)inset[e]+=(g[e]-inset[e])*k;
  if(!Cam.free){Cam.x+=(Cam.tx-Cam.x)*k;Cam.y+=(Cam.ty-Cam.y)*k;Cam.z*=(Cam.tz/Cam.z)**k;if(Math.abs(Cam.tx-Cam.x)+Math.abs(Cam.ty-Cam.y)<.3&&Math.abs(Cam.tz-Cam.z)<.001){Cam.x=Cam.tx;Cam.y=Cam.ty;Cam.z=Cam.tz}}
  // 背景は画面より広めに描いてためておき、動いている間はずらして使う。はみ出すか、拡大率が変わって止まったら描き直す
  const[m,n]=mid(),pos=[Cam.x.toFixed(1),Cam.y.toFixed(1),Cam.z.toFixed(4),m.toFixed(1),n.toFixed(1)].join(),moved=pos!==stat.pos;if(moved)stat.mt=t;stat.pos=pos;const still=!moved&&(t-stat.mt>160||!Cam.free);
@@ -185,6 +187,10 @@ function render(t){const dt=Math.min(.05,(t-last)/1000||.016);last=t;clock+=dt;
   /* 札の数字は、そこから目的地までのマス。いちばん近い所だけ赤 */
   if(pk.gd&&!Cam.all){const lo=Math.min(...L.map(o=>pk.gd[o.id]));for(const o of L){const v=pk.gd[o.id],w=v>9?13:11;upright(cx,o.x,o.y);cx.translate(-22,-26);cx.fillStyle='#141a3c';rr(cx,-w-2,-12,w*2+4,24,12);cx.fillStyle=v===lo?'#e23b2e':'#fffdf6';rr(cx,-w,-10,w*2,20,10);cx.fillStyle=v===lo?'#fff':'#1d2340';cx.font='400 14px '+FONT;cx.fillText(v||'着',0,.5)}}
   cx.globalAlpha=1}
+ // 地図を見る：止まれる駅に黄色い輪。まん中の照準と、えらんでいる駅
+ if(picks&&picks.free&&!Cam.all){if(picks.can)for(const id of picks.can.keys()){const o=NODE[id],[X,Y]=toS(o.x,o.y);if(X<-60||Y<-60||X>VW+60||Y>VH+60)continue;upright(cx,o.x,o.y);cx.strokeStyle='#141a3c';cx.lineWidth=7;cx.beginPath();cx.ellipse(0,-4,31,26,0,0,7);cx.stroke();cx.strokeStyle='#ffe23c';cx.lineWidth=3.6;cx.stroke()}
+  const o=NODE[picks.cur];upright(cx,o.x,o.y,1.14);stPut(cx,o.id);plate(cx,o.id,SPOT[o.id][0]/1.14,SPOT[o.id][1]/1.14,LF+1);
+  const[X,Y]=toS(Cam.x,Cam.y),z=Math.max(.9,Math.min(2.4,Cam.z)),u=30+2*Math.sin(clock*4);cx.setTransform(z*DPR,0,0,z*DPR,X*DPR,Y*DPR);cx.lineCap='round';for(const[c,w]of[['#141a3c',8],['#ff8a1e',4]]){cx.strokeStyle=c;cx.lineWidth=w;cx.beginPath();for(const[a,b]of[[1,1],[1,-1],[-1,1],[-1,-1]]){cx.moveTo(a*u,b*(u-13));cx.lineTo(a*u,b*u);cx.lineTo(a*(u-13),b*u)}cx.stroke()}}
  // 制覇した瞬間：色がわっと広がる
  if(typeof flood!=='undefined'&&flood){const u=Math.min(1,(performance.now()-flood.t)/900);world(cx);cx.fillStyle=CH[S.players[flood.k].ch].c;cx.globalAlpha=.5*(1-u*.75);cx.beginPath();for(const o of rgStations(flood.i).map(n=>NODE[n])){const r=60+260*(1-(1-u)**3);cx.moveTo(o.x+r,o.y);cx.arc(o.x,o.y,r,0,7)}cx.fill();cx.globalAlpha=1}
  // 目的地が画面の外にあるときは、画面のはしの矢印で方向を示す
@@ -208,12 +214,18 @@ let onTap=()=>{};
 /* 画面の (sx,sy) を動かさずに拡大・縮小する */
 function zoomAt(sx,sy,z,px=sx,py=sy){const[u,v]=toW(px,py);Cam.free=true;Cam.z=Math.max(ZMIN(),Math.min(ZMAX(),z));const[a,b]=toW(sx,sy);Cam.x+=u-a;Cam.y+=v-b;Cam.x=Math.max(0,Math.min(GEO.W,Cam.x));Cam.y=Math.max(0,Math.min(GEO.H,Cam.y));Cam.tx=Cam.x;Cam.ty=Cam.y;Cam.tz=Cam.z}
 /* ボタン・キー用：なめらかに一段ずつ */
+/* カーソル：押しっぱなしのあいだ、地図がなめらかに動く。右スティックは、いつでも地図を動かせる */
+const HELD=new Map(),STK=[0,0],DIRS={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};let roaming=0;
+function roam(dt){const ok=picks&&$('#modal').hidden&&$('#scene').hidden;let x=ok?STK[0]:0,y=ok?STK[1]:0;if(ok&&picks.free){const n=performance.now();for(const h of HELD.values())if(n-h.t>210){x+=DIRS[h.d][0];y+=DIRS[h.d][1]}}
+ const l=Math.hypot(x,y);if(l<.05){if(roaming){roaming=0;if(ok&&picks.settle)picks.settle()}return}
+ if(Cam.all){const o=NODE[picks.at||picks.cur]||NODE[cur.node];look(o.x,o.y,Cam.base*.75)}roaming=Math.min(1,roaming+dt*3.2);const v=(330+640*roaming)*Math.min(1,l)/l/Math.sqrt(Cam.z/Cam.base)/Cam.base*dt;
+ Cam.free=true;Cam.x=Math.max(0,Math.min(GEO.W,Cam.x+x*v));Cam.y=Math.max(0,Math.min(GEO.H,Cam.y+y*v/TILT));Cam.tx=Cam.x;Cam.ty=Cam.y;Cam.tz=Cam.z;if(picks.aimed)picks.aimed()}
 function zoomStep(d){if(Cam.all){if(d>0){look(Cam.x,Cam.y,ZMIN());Cam.free=false}return}if(Cam.free){Cam.tx=Cam.x;Cam.ty=Cam.y;Cam.tz=Cam.z}Cam.free=false;Cam.tz=Math.max(ZMIN(),Math.min(ZMAX(),Cam.tz*(d>0?1.3:1/1.3)))}
 {const pt=new Map();let mv=0,two=false,last2=null;const pair=()=>{const[a,b]=[...pt.values()];return[(a[0]+b[0])/2,(a[1]+b[1])/2,Math.hypot(a[0]-b[0],a[1]-b[1])]};
  cv.addEventListener('pointerdown',e=>{if(!pt.size){mv=0;two=false}pt.set(e.pointerId,[e.clientX,e.clientY]);if(pt.size>=2){two=true;last2=pair()}try{cv.setPointerCapture(e.pointerId)}catch(_){}});
  cv.addEventListener('pointermove',e=>{const p=pt.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];mv+=Math.abs(dx)+Math.abs(dy);if(pt.size<2&&mv<9)return;p[0]=e.clientX;p[1]=e.clientY;
   if(pt.size>=2){const[x,y,d]=pair(),[u,v,q]=last2;if(Cam.all){if(d>q*1.04){look(...toW(x,y),ZMIN());Cam.free=true;last2=[x,y,d]}return}zoomAt(x,y,Cam.z*d/Math.max(20,q),u,v);last2=[x,y,d];return}
-  Cam.free=true;Cam.x=Math.max(0,Math.min(GEO.W,Cam.x-dx/Cam.z));Cam.y=Math.max(0,Math.min(GEO.H,Cam.y-dy/Cam.z/TILT));Cam.tx=Cam.x;Cam.ty=Cam.y;Cam.tz=Cam.z});
+  Cam.free=true;Cam.x=Math.max(0,Math.min(GEO.W,Cam.x-dx/Cam.z));Cam.y=Math.max(0,Math.min(GEO.H,Cam.y-dy/Cam.z/TILT));Cam.tx=Cam.x;Cam.ty=Cam.y;Cam.tz=Cam.z;if(picks&&picks.free)picks.aimed()});
  const up=e=>{if(!pt.delete(e.pointerId))return;if(pt.size>=2)last2=pair();if(!pt.size&&!two&&mv<9&&e.type==='pointerup')onTap(...toW(e.clientX,e.clientY))};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
  // iPhone で、ページ全体の拡大に指を取られないようにする
  for(const k of['gesturestart','gesturechange','touchmove'])cv.addEventListener(k,e=>{if(e.cancelable)e.preventDefault()},{passive:false});

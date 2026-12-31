@@ -1,12 +1,12 @@
 /* ---------- リモコンとコントローラー ----------
    どの機械のどのボタンでも、覚えさせれば使える。覚えた内容は端末に残す。
    LRN.kb[キーの名前]=動き / LRN[機械の名前]['b0' か 'a1+']=動き */
-const LKEY='moukarimakka.pads',ACT={up:'上',down:'下',left:'左',right:'右',ok:'決定',back:'もどる',next:'つぎへ',menu:'メニュー',map:'全体図',zi:'地図を大きく',zo:'地図を小さく',r1:'つぎの候補・地図を大きく',l1:'まえの候補・地図を小さく'};
+const LKEY='moukarimakka.pads',ACT={up:'上',down:'下',left:'左',right:'右',ok:'決定',back:'もどる',next:'つぎへ',menu:'メニュー',map:'全体図',zi:'地図を大きく',zo:'地図を小さく',r1:'いける駅をさがす・地図を大きく',l1:'まえの駅・地図を小さく'};
 let LRN={};try{LRN=JSON.parse(localStorage.getItem(LKEY))||{}}catch(e){}
 const saveLrn=()=>{try{localStorage.setItem(LKEY,JSON.stringify(LRN))}catch(e){}};
 /* はじめから効くキー。発表用リモコン、テレビのリモコン、音楽ボタンもふくむ */
 const KM={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',Enter:'ok',' ':'ok',Escape:'back',Backspace:'back',GoBack:'back',BrowserBack:'back',m:'menu',M:'menu',v:'map',V:'map',Tab:'map','+':'zi',';':'zi','=':'zi','-':'zo',w:'up',a:'left',s:'down',d:'right',z:'ok',x:'back',
-Up:'up',Down:'down',Left:'left',Right:'right',Select:'ok',Accept:'ok',MediaPlayPause:'ok',MediaPlay:'ok',MediaTrackNext:'right',MediaTrackPrevious:'left',MediaFastForward:'right',MediaRewind:'left',AudioVolumeUp:'up',AudioVolumeDown:'down',ChannelUp:'up',ChannelDown:'down',PageDown:'ok',PageUp:'next',ContextMenu:'menu',F5:'ok',b:'back',B:'back','.':'back',W:'up',A:'left',S:'down',D:'right',Z:'ok',X:'back'};
+Up:'up',Down:'down',Left:'left',Right:'right',Select:'ok',Accept:'ok',MediaPlayPause:'ok',MediaPlay:'ok',MediaTrackNext:'right',MediaTrackPrevious:'left',MediaFastForward:'right',MediaRewind:'left',AudioVolumeUp:'up',AudioVolumeDown:'down',ChannelUp:'up',ChannelDown:'down',PageDown:'ok',PageUp:'next',ContextMenu:'menu',F5:'ok',b:'back',B:'back','.':'back',W:'up',A:'left',S:'down',D:'right',Z:'ok',X:'back',e:'r1',E:'r1',q:'l1',Q:'l1'};
 const KCODE={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',Enter:'ok',NumpadEnter:'ok',Space:'ok',Escape:'back',Backspace:'back',Numpad8:'up',Numpad2:'down',Numpad4:'left',Numpad6:'right',Numpad5:'ok',KeyW:'up',KeyA:'left',KeyS:'down',KeyD:'right',KeyZ:'ok',KeyX:'back',KeyM:'menu',KeyV:'map'},KNUM={13:'ok',23:'ok',27:'back',32:'ok',37:'left',38:'up',39:'right',40:'down',4:'back',166:'back',461:'back',10009:'back',179:'ok',415:'ok'};
 const MODK=['Shift','Control','Alt','Meta','CapsLock','Fn','Dead'];
 /* 日本語入力がオンでも、ボタンの場所で見分ける */
@@ -37,13 +37,16 @@ addEventListener('keydown',e=>{const inp=e.target.tagName==='INPUT';if(MODK.incl
  if(learn){e.preventDefault();if(!e.repeat)learn('kb',keyId(e),`キー「${keyJp(e)}」`);return}
  const k=keyAct(e);if(tap_&&!e.repeat)tap_(`キー「${keyJp(e)}」`,k);
  if(!k){if(e.repeat)return;if(!$('#op').hidden){Snd.init();if(opOn)opOn()}else if(!tap_)hint(`「${keyJp(e)}」は、まだ役目が決まっていません。設定の「リモコン」で覚えさせられます`);return}
- e.preventDefault();if(e.repeat&&(k==='ok'||k==='back'||k==='next'))return;press(inp&&k==='ok'?'down':k)});
-{const st={},was={};setInterval(()=>{let gs=[];try{gs=navigator.getGamepads?[...navigator.getGamepads()]:[]}catch(e){}for(const g of gs){if(!g)continue;if(!REST[g.index])REST[g.index]=[...g.axes];const rest=REST[g.index],raw=rawPad(g,rest),old=was[g.index]||[],fresh=raw.filter(r=>!old.includes(r));was[g.index]=raw;
+ e.preventDefault();if(e.repeat&&(k==='ok'||k==='back'||k==='next'))return;if(DIRS[k]){if(!HELD.has(k))HELD.set(k,{d:k,t:performance.now()});if(e.repeat&&picks&&picks.free&&$('#modal').hidden)return}press(inp&&k==='ok'?'down':k)});
+addEventListener('keyup',e=>HELD.delete(keyAct(e)));addEventListener('blur',()=>HELD.clear());
+{const st={},was={};setInterval(()=>{let gs=[],sx=0,sy=0;try{gs=navigator.getGamepads?[...navigator.getGamepads()]:[]}catch(e){}for(const g of gs){if(!g)continue;if(!REST[g.index])REST[g.index]=[...g.axes];const rest=REST[g.index],raw=rawPad(g,rest),old=was[g.index]||[],fresh=raw.filter(r=>!old.includes(r));was[g.index]=raw;
  const rn=r=>r[0]==='b'?isPS(g.id)&&g.mapping==='standard'&&PSB[+r.slice(1)]||`ボタン${+r.slice(1)+1}`:`レバー${+r.slice(1,-1)+1}の${r.slice(-1)==='+'?'プラス':'マイナス'}側`;
  if(learn){if(fresh[0])learn(g.id,fresh[0],rn(fresh[0]));for(const k in ACT)st[g.index+k]=performance.now()+9e9;continue}
  const on=padOn(g,rest);if(tap_&&fresh[0])tap_(`${padName(g)}の${rn(fresh[0])}`,Object.keys(on).find(k=>on[k]));
  if(fresh[0]&&!Object.values(on).some(Boolean)&&!$('#op').hidden){Snd.init();if(opOn)opOn()}
- for(const k in{...on,next:0}){const id=g.index+k,t=performance.now();if(k==='ok'){if(on[k]&&st[id]&&t>st[id]&&!HOLD){hold(true);st.h=id}if(!on[k]&&st.h===id){st.h=0;hold(false)}}if(on[k]){if(!st[id]){st[id]=t+380;press(k,'g'+g.index)}else if(t>st[id]&&!['ok','back','menu','next','l1','r1'].includes(k)){st[id]=t+130;press(k,'g'+g.index)}}else st[id]=0}}},33)}
+ for(const k in{...on,next:0}){const id=g.index+k,t=performance.now();if(k==='ok'){if(on[k]&&st[id]&&t>st[id]&&!HOLD){hold(true);st.h=id}if(!on[k]&&st.h===id){st.h=0;hold(false)}}if(on[k]){if(!st[id]){$('#app').classList.add('pad_');st[id]=t+380;press(k,'g'+g.index)}else if(t>st[id]&&!['ok','back','menu','next','l1','r1'].includes(k)&&!(DIRS[k]&&picks&&picks.free&&$('#modal').hidden)){st[id]=t+130;press(k,'g'+g.index)}}else st[id]=0;
+  if(DIRS[k]){if(on[k]){if(!HELD.has(id))HELD.set(id,{d:k,t})}else HELD.delete(id)}}
+ if(g.mapping==='standard'&&g.axes.length>3){const f=v=>Math.abs(v)>.24?v:0;sx=f(g.axes[2])||sx;sy=f(g.axes[3])||sy}}STK[0]=sx;STK[1]=sy},33)}
 /* 調べる・覚えさせる画面 */
 const gpads=()=>{try{return[...navigator.getGamepads()].filter(Boolean)}catch(e){return[]}};
 async function remote(top){const h0=$('#rchint');if(h0)h0.remove();for(;;){const v=await sheet(`<h2 class="mn">リモコン・コントローラー</h2><div id="list" tabindex="-1"><div id="rcs"><b>ボタンを押してみてください</b><span>届いた信号が、ここに出ます</span></div><p id="rcg"></p><button class="it nx" data-v="a"><span>ボタンを覚えさせる</span><small>十字キーがあるとき</small></button><button class="it nx" data-v="b"><span>ボタンを覚えさせる</span><small>ボタンが2〜3個だけ</small></button>${Object.keys(LRN).length?'<button class="it nx" data-v="x"><span>覚えたボタンを消す</span><small></small></button>':''}<p>押しても何も出ないときは、つないだ機械の信号が、このブラウザまで届いていません。カメラのシャッター用や音量だけのリモコン、マウスとして動くものは、ボタンとしては使えません。</p></div><div id="foot"><button class="btn bk" data-first>${BK}</button></div>`,(s,f)=>{
