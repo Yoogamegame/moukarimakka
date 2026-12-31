@@ -45,14 +45,14 @@ function toggleAll(id){if(Cam.all){const o=NODE[id];look(o.x,o.y,Cam.pz)}else{Ca
 const toS=(x,y)=>{const[m,n]=mid();return[(x-Cam.x)*Cam.z+m,(y-Cam.y)*Cam.z*TILT+n]};
 const toW=(sx,sy)=>{const[m,n]=mid();return[(sx-m)/Cam.z+Cam.x,(sy-n)/Cam.z/TILT+Cam.y]};
 /* ---- 四季の色 ---- */
-const SEA={spring:{g:['#9ad86c','#8fd062','#a5de78'],out:'#c3d9a0',sea:'#3fb4d8',tr:['#ffb7cf','#f595b7','#ffe3ec']},summer:{g:['#6cc64e','#60ba45','#78cf58'],out:'#a9cd86',sea:'#1f9ed2',tr:['#3f9e3c','#2a7d31','#8fd86a']},autumn:{g:['#c3c45a','#b7b84e','#d2d06c'],out:'#b9b680',sea:'#3a9fc0',tr:['#e8622a','#c23f17','#ffc04a']},winter:{g:['#eef4fa','#e3ecf5','#f6fafd'],out:'#d3dde8',sea:'#5b9fc6',tr:['#b9cfdd','#8caabd','#ffffff']}};
+const SEA={spring:{g:['#9ad86c','#8fd062','#a5de78'],sea:'#3fb4d8',tr:['#ffb7cf','#f595b7','#ffe3ec']},summer:{g:['#6cc64e','#60ba45','#78cf58'],sea:'#1f9ed2',tr:['#3f9e3c','#2a7d31','#8fd86a']},autumn:{g:['#c3c45a','#b7b84e','#d2d06c'],sea:'#3a9fc0',tr:['#e8622a','#c23f17','#ffc04a']},winter:{g:['#eef4fa','#e3ecf5','#f6fafd'],sea:'#5b9fc6',tr:['#b9cfdd','#8caabd','#ffffff']}};
 const seasonOf=m=>m>=3&&m<=5?'spring':m<=8&&m>=6?'summer':m>=9&&m<=11?'autumn':'winter';
 let season='spring';
 /* ---- 地面 ---- */
 const MUNI=Object.entries(GEO.muni).map(([n,d],i)=>({n,p:new Path2D(d),c:i%3}));
 const LAND=new Path2D(Object.values(GEO.muni).join(''));
 const curve=(p,close)=>{let d='M'+p[0];for(let i=1;i<p.length-1;i++)d+='Q'+p[i]+' '+[(p[i][0]+p[i+1][0])/2,(p[i][1]+p[i+1][1])/2];return new Path2D(d+'L'+p[p.length-1]+(close||''))};
-const V=GEO.riv,BAY=curve(V.bay,`Q-2250 8100 -1900 9400Q-1650 12000 -2500 14000L-14000 14000L-14000 ${V.bay[0][1]+450}Q-5200 ${V.bay[0][1]+380} ${V.bay[0][0]} ${V.bay[0][1]}Z`),YODO=curve(V.yodo),YAMATO=curve(V.yama);
+const V=GEO.riv;V.yodo.unshift([5769,645]);V.yama.unshift([6840,5055]);V.yodo.push([2385,4249]);/* 川は、府のはしの海まで届かせる */const YODO=curve(V.yodo),YAMATO=curve(V.yama);
 let TRACK=new Path2D(),FERRY=new Path2D();
 const railMap=L=>{const M=new Map(),add=(x,y,b)=>{const k=x+','+y,o=M.get(k);if(o)o.m|=b;else M.set(k,{x:x*CELL,y:y*CELL,m:b})};for(const e of L){if(e.sea)continue;const q=e.q;for(let i=1;i<q.length;i++){const[a,b]=q[i-1],[c,d]=q[i];const dx=Math.sign(c-a),dy=Math.sign(d-b);let x=a,y=b;while(x!==c||y!==d){add(x,y,dx>0?2:dx<0?8:dy>0?4:1);x+=dx;y+=dy;add(x,y,dx>0?8:dx<0?2:dy>0?1:4)}}}return M};
 const RAIL=railMap(LINKS);let RAILS=[...RAIL.values()].sort((a,b)=>a.y-b.y||a.x-b.x);
@@ -79,8 +79,10 @@ const TREES=[],MARKS=[],MISS=[];
  for(let j=1;j*CELL<GEO.H;j++)for(let i=1;i*CELL<GEO.W;i++){if(RAIL.has(i+','+j))continue;const x=i*CELL,y=j*CELL,q=r();if(q>.68||!cx.isPointInPath(LAND,x,y)||wet(x,y))continue;const c=muni(x,y)==='大阪市',n=q<.16?3:q<.38?2:1;
   if(r()<(c?.34:.1)){const X=x+(r()-.5)*24,Y=y+12;if(!hit(X,Y,30)){const t={x:X,y:Y,s:50+r()*6,k:'c'+Math.floor(c?1+r()*6:r()*4),f:1};TREES.push(t);put(t)}continue}
   const kind=r();for(let a=0;a<n;a++){const X=x+(r()-.5)*46,Y=y+(r()-.4)*40;if(hit(X,Y,20)||!clear(X,Y,30))continue;const t={x:X,y:Y,s:40+r()*12,k:'t'+(kind<.5?1:kind<.75?0:2),f:1};TREES.push(t);put(t)}}
- // 府外
- for(let i=0,c=0;i<4000&&c<420;i++){const x=(r()*1.3-.15)*GEO.W,y=(r()*1.2-.1)*GEO.H;if(!clear(x,y,60)||hit(x,y,60)||cx.isPointInPath(LAND,x,y)||cx.isPointInPath(BAY,x,y))continue;const h=r()<.45,t={x,y,s:h?130+r()*50:52+r()*20,k:h?'h':'t'+Math.floor(r()*3)};TREES.push(t);put(t);c++}}
+ // 府の外はぜんぶ海。船やくじらを、ぽつぽつと
+ const SK=['ship','whale','motorboat','boat','fish'];for(let i=0,c=0;i<4000&&c<34;i++){const x=(r()*1.5-.25)*GEO.W,y=(r()*1.3-.15)*GEO.H;cx.lineWidth=330;if(cx.isPointInPath(LAND,x,y)||cx.isPointInStroke(LAND,x,y)||!clear(x,y,120)||TREES.some(t=>t.w&&Math.hypot(t.x-x,t.y-y)<520))continue;TREES.push({x,y,s:c%5===1?92:74,k:SK[c%5],w:1});c++}}
+/* 府の形からはみ出す駅と線路の下に敷く、小さな陸地 */
+const ISLE=new Path2D();{const on=(x,y)=>cx.isPointInPath(LAND,x,y),dot=(x,y,q)=>{ISLE.moveTo(x+q,y);ISLE.arc(x,y,q,0,7)};for(const o of RAIL.values())if(!on(o.x,o.y))dot(o.x,o.y,58);for(const k in NODE)if(k[0]!=='s'&&!on(NODE[k].x,NODE[k].y))dot(NODE[k].x,NODE[k].y,80);for(const m of MARKS)if(!on(m.x,m.y))dot(m.x,m.y,62)}
 /* 駅名の札：線路・マス・ほかの札にいちばんかぶらない場所を、駅ごとに選ぶ */
 const LF=18.5;const SPOT={};{const T=TILT,ids=Object.keys(ST),W={},rects=new Map(),kk=(a,b)=>a+','+b,near=(x,y,f)=>{const a=Math.round(x/CELL),b=Math.round(y/CELL/T);for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){const L=rects.get(kk(a+i,b+j));if(L)for(const q of L)f(q)}};
  const add=(o,q)=>{const k=kk(Math.round(o.x/CELL),Math.round(o.y/CELL));(rects.get(k)||rects.set(k,[]).get(k)).push(q)};
@@ -105,22 +107,22 @@ function world(c){const[m,n]=mid(),z=Cam.z*DPR;c.setTransform(z,0,0,z*TILT,(m-Ca
 function upright(c,x,y,s=1){const[a,b]=toS(x,y),z=Cam.z*DPR*s;c.setTransform(z,0,0,z,a*DPR,b*DPR)}
 function drawStatic(c){const P=SEA[season],[x0,y0]=toW(-70,-70),[x1,y1]=toW(VW+70,VH+110);const vis=(x,y,r=60)=>x>x0-r&&x<x1+r&&y>y0-r&&y<y1+r*1.6;
  const fillP=(k,col,path)=>{c.fillStyle=pat(c,k)||col;path?c.fill(path):c.fillRect(x0-50,y0-50,x1-x0+100,y1-y0+100)};
- c.setTransform(1,0,0,1,0,0);c.fillStyle=P.out;c.fillRect(0,0,c.canvas.width,c.canvas.height);world(c);c.lineJoin=c.lineCap='round';c.imageSmoothingQuality='high';
- fillP('g_'+season,P.out);c.fillStyle='rgba(50,60,100,.34)';c.fillRect(x0-50,y0-50,x1-x0+100,y1-y0+100);
- // 海：浅瀬・波うちぎわ・砂浜
- c.save();c.clip(BAY);fillP('sea',P.sea);c.strokeStyle='#8fdcea';c.globalAlpha=.35;c.lineWidth=120;c.stroke(LAND);c.globalAlpha=.55;c.lineWidth=72;c.stroke(LAND);c.globalAlpha=1;c.strokeStyle='#f4fdff';c.lineWidth=44;c.setLineDash([46,16]);c.stroke(LAND);c.setLineDash([]);c.strokeStyle='#f3dfa6';c.lineWidth=32;c.stroke(LAND);c.restore();
- c.save();c.translate(0,7);c.fillStyle='rgba(90,70,40,.5)';c.fill(LAND);c.restore();
- fillP('g_'+season,P.g[0],LAND);for(const u of MUNI)if(u.c){c.fillStyle=u.c===1?'rgba(255,255,230,.10)':'rgba(20,70,20,.07)';c.fill(u.p)}
+ c.setTransform(1,0,0,1,0,0);c.fillStyle=P.sea;c.fillRect(0,0,c.canvas.width,c.canvas.height);world(c);c.lineJoin=c.lineCap='round';c.imageSmoothingQuality='high';
+ // 海：浅瀬・波うちぎわ・砂浜。大阪を、ひとつの大きな島として描く
+ fillP('sea',P.sea);const each=f=>{f(LAND);f(ISLE)},shore=(col,w,al)=>{c.strokeStyle=col;c.lineWidth=w;c.globalAlpha=al;each(q=>c.stroke(q))};
+ shore('#8fdcea',130,.35);shore('#8fdcea',78,.55);c.setLineDash([46,16]);shore('#f4fdff',46,1);c.setLineDash([]);shore('#f3dfa6',32,1);
+ c.save();c.translate(0,7);c.fillStyle='rgba(90,70,40,.5)';each(q=>c.fill(q));c.restore();
+ each(q=>fillP('g_'+season,P.g[0],q));for(const u of MUNI)if(u.c){c.fillStyle=u.c===1?'rgba(255,255,230,.10)':'rgba(20,70,20,.07)';c.fill(u.p)}
  if(season!=='winter'){c.fillStyle='rgba(232,218,184,.55)';c.fill(MUNI.find(u=>u.n==='大阪市').p)}
  c.strokeStyle='rgba(255,255,255,.7)';c.lineWidth=2.5;c.setLineDash([2,9]);for(const u of MUNI)c.stroke(u.p);c.setLineDash([]);
- for(const[w,q]of[[50,YODO],[32,YAMATO]]){c.strokeStyle='#b89a62';c.lineWidth=w+9;c.stroke(q);c.strokeStyle='#eaf8fb';c.lineWidth=w+2;c.stroke(q);c.strokeStyle=pat(c,'sea')||P.sea;c.lineWidth=w-2;c.stroke(q)}
+ c.save();c.clip(LAND);for(const[w,q]of[[50,YODO],[32,YAMATO]]){c.strokeStyle='#b89a62';c.lineWidth=w+9;c.stroke(q);c.strokeStyle='#eaf8fb';c.lineWidth=w+2;c.stroke(q);c.strokeStyle=pat(c,'sea')||P.sea;c.lineWidth=w-2;c.stroke(q)}c.restore();
  c.strokeStyle='#fff';c.lineWidth=6;c.setLineDash([3,15]);c.stroke(FERRY);c.setLineDash([]);
  // 制覇した地域を、社長の色に染める
  for(const[L,col]of washes()){c.fillStyle=col;c.globalAlpha=Cam.all?.5:.18;c.beginPath();for(const o of L){c.moveTo(o.x+190,o.y);c.arc(o.x,o.y,190,0,7)}c.fill();c.globalAlpha=1}
  if(Cam.all){// 全体図：線・点・山・名札だけ
   const u=1/Cam.z,tw=Math.max(34,3.6*u);for(const[w,q]of[[tw,'#2a2440'],[tw*.55,'#fffdf6']]){c.strokeStyle=q;c.lineWidth=w;c.stroke(TRACK)}
   const C={b:'#2f7df0',r:'#ec3324',y:'#ffc21a',s:'#9a48dc'};for(const id in NODE){const o=NODE[id];if(o.off||o.t!=='st'&&u>9)continue;const r=o.t==='st'?Math.max(25,2.5*u):19;c.beginPath();c.arc(o.x,o.y,r,0,7);c.fillStyle='#2a2440';c.fill();c.beginPath();c.arc(o.x,o.y,r*.7,0,7);const w=o.t==='st'&&owner(id);c.fillStyle=o.t==='st'?w?w.c:u>9?'#ff6a4a':'#fff':C[sq(o.t)];c.fill()}
-  for(const t of STAND)if(t.k==='h'){upright(c,t.x,t.y);put1(c,'h_'+season,t.s,-t.s*OFF.h)}}
+  for(const t of STAND)if(t.k==='h'){upright(c,t.x,t.y);put1(c,'h_'+season,t.s,-t.s*OFF.h)}else if(t.w){upright(c,t.x,t.y);put1(c,'lm_'+t.k,t.s*3.4,0)}}
  else{
  // 線路
  const rw=CELL+.8,rh=CELL*TILT+.8;for(const o of RAILS){if(!vis(o.x,o.y,CELL))continue;upright(c,o.x,o.y);put1(c,'rail'+o.m,rw,0,rh)}
@@ -132,8 +134,8 @@ function drawStatic(c){const P=SEA[season],[x0,y0]=toW(-70,-70),[x1,y1]=toW(VW+7
  for(const id of(big>1.15?SIGNS:LIVE)){const o=NODE[id];if(!vis(o.x,o.y,90)||!isLive(id))continue;if(big>1.15){const[a,b]=toS(o.x,o.y),w=(sign(id).length*10.5+17)*big*Cam.z,h=23*big*Cam.z;if(id!==goal&&put.some(q=>Math.abs(q[0]-a)<q[2]+w&&Math.abs(q[1]-b)<h*2))continue;put.push([a,b,w])}upright(c,o.x,o.y,big);big>1.15?plate(c,id,0,-29,18.5):plate(c,id,SPOT[id][0],SPOT[id][1])}
  // 時代の色あい
  if(TINT){c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='multiply';c.fillStyle=TINT;c.fillRect(0,0,c.canvas.width,c.canvas.height);c.globalCompositeOperation='source-over'}
- // となりの府県
- c.font='400 60px '+FONT;for(const[t,x,y]of['兵庫','京都','奈良','和歌山','大阪湾'].map((t,i)=>[t,...V.lab[i]])){upright(c,x,y);c.fillStyle='rgba(70,80,60,.3)';c.fillText(t,0,0);c.font='400 18px '+FONT;c.fillText(t==='大阪湾'?'ちぬの海':'ここから先は府外です',0,44);c.font='400 60px '+FONT}}
+ // 海の名前
+ c.font='400 60px '+FONT;for(const[t,x,y]of[['大阪湾',...V.lab[4]]]){upright(c,x,y);c.fillStyle='rgba(255,255,255,.55)';c.fillText(t,0,0);c.font='400 18px '+FONT;c.fillText('ちぬの海',0,44);c.font='400 60px '+FONT}}
 /* ---- 動かない絵はためておき、カメラが動いたときだけ描き直す ---- */
 
 let flakes=[],actors=()=>[],picks=null,goal=null,clock=0,last=0,frame=0;
