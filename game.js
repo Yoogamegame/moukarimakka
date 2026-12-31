@@ -289,7 +289,7 @@ async function eraTick(){if(!S.era){TINT=null;return setEra(null)}const was=S.ey
  const k=eraPos()[0];if(was!==now){let n0=0;if(was&&!FAST&&k>0)n0=await eraShow(k,was,now);setEra(now);S.ey=now;for(const p of S.players)if(NODE[p.node].off)p.node='梅田';tint(k);if(!FAST){await eraPlate(k,n0);Snd.play(tune())}lookN(S.players[0].node);hud()}else tint(k);
  for(const[y,t,x,k,v,img]of HIST.filter(q=>q[0]>hy&&q[0]<=hn).slice(0,1)){const Y=Math.floor(y);await scene({img:'n_'+img,t,s:`${Y}年 ${wareki(Y)}`,who:'news',x:x+(k?`\n${GENRE[k]}の物件に、${v>0?'臨時収入':'損害'}です！`:`\n全員に${fm(Math.round(v*yf()))}のご祝儀！`)});if(!k){S.players.forEach(p=>p.money+=Math.round(v*yf()));hud()}else for(const[i,p]of S.players.entries()){const c=Object.keys(S.own).reduce((a,id)=>a+(S.own[id]===i&&PM[id].k===k?PM[id].c:0),0);if(c)await gain(p,Math.round(c*v),v>0?'これはうれしい臨時収入！':'大きな損をしました…。')}hideWin()}}
 async function run(){const t=TOK;await eraTick();season=seasonOf(S.m);goal=S.dest;hud();mapDirty();lookN(S.players[S.turn].node);Snd.play(tune());
- if(!S.dest){await say('oba',`ようこそ大阪へ！ ${S.years}年間で、\n総資産がいちばん多い社長の勝ちです！`);if(t!==TOK)return;await newDest()}
+ if(!S.dest){await say('oba',`ようこそ大阪へ！\n${S.years}年間で、総資産が\nいちばん多い社長の勝ちです！`);if(t!==TOK)return;await newDest()}
  for(;;){if(!S.fest){await eraTick();await finalYear();if(t!==TOK)return NEVER;await countdown();save();await festa();S.fest=1;if(!(S.y===1&&S.m===4)&&R()<.24)await news();hideWin()}
   while(S.turn<S.players.length){save();await turn(S.players[S.turn]);if(t!==TOK)return NEVER;S.turn++}
   cur=null;S.turn=0;S.fest=0;if(S.flip>0&&!--S.flip)mapDirty();for(const k in S.toll||{})if(--S.toll[k][1]<=0)delete S.toll[k];hud();
