@@ -10,7 +10,7 @@ async function eraPlate(k,n0){const t0=TOK,s=$('#scene'),i=await Promise.race([p
  s.className='epl';s.innerHTML=`${i?`<img class="bg" alt="" src="${i.src}">`:''}<div class="fl"></div><div class="et"><div class="ey">${fl(Y+'年')}<span>${wareki(Y)}</span></div><h2 class="dela">${wv(ERAT[k])}</h2><div class="es">${n0?`駅の数 <b>${n0}</b> ▶ <b class="n">${live().length}</b>`:`駅の数 <b class="n">${live().length}</b>`}</div></div>`;s.hidden=false;
  Snd.fx('slam');setTimeout(()=>Snd.fx('fan'),180);const sk=new Promise(r=>{adv=()=>r()});await Promise.race([sk,new Promise(r=>setTimeout(r,1900))]);adv=null;if(t0!==TOK)return NEVER;await say('news',wide?ERAX[k]:ERAX[k].replace('\n',''));s.hidden=true;s.innerHTML='';s.className='';hideWin()}
 /* was→now の間にできた線路と駅を、時間の順にならべた台本をつくる */
-function eraPlan(was,now,TT){const old=LINKS.filter(e=>e.y<=was),nw=LINKS.filter(e=>e.y>was&&e.y<=now),on=new Set(['梅田']);for(const e of old){on.add(e.a);on.add(e.b)}
+function eraPlan(was,now,TT){const old=LINKS.filter(e=>e.y<=was&&e.z>was),nw=LINKS.filter(e=>e.y>was&&e.y<=now&&e.z>now),on=new Set(['梅田']);for(const e of old){on.add(e.a);on.add(e.b)}
  const O=GEO.open,st=Object.keys(ST).filter(n=>(O[n]||0)>was&&(O[n]||0)<=now),ys=[...new Set([...nw.map(e=>e.y),...st.map(n=>O[n])].map(y=>Math.round(y*4)/4))].sort((a,b)=>a-b);
  const G=ys.map(y=>({y,L:nw.filter(e=>Math.round(e.y*4)/4===y),S:st.filter(n=>Math.round(O[n]*4)/4===y)}));let sum=0;for(const g of G){g.w=.3+.13*Math.sqrt(g.L.length)+.1*Math.sqrt(g.S.length);sum+=g.w}
  let t=.15;const k=(TT-.9)/Math.max(sum,.1),tm={};for(const g of G){g.t=t;g.d=g.w*k;t+=g.d;

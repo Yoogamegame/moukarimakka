@@ -1,5 +1,5 @@
 /* ゲームの進行。金額の単位は「万円」 */
-const PR={};for(const id in ST)PR[id]=ST[id][3].map(([n,c,y,k],i)=>({id:id+'.'+i,st:id,n,c,y,k}));
+const PR={};for(const id in ST)PR[id]=ST[id][3].map(([n,c,y,k],i)=>({id:id+'.'+i,st:id,n,c,y,k,far:FARS.includes(id)&&i===ST[id][3].length-1})).sort((a,b)=>a.c-b.c);
 const PM={};for(const id in PR)PR[id].forEach(p=>PM[p.id]=p);
 const KC={食:['食','#e2592b'],観:['観','#2b8bd0'],工:['工','#6b7390'],農:['農','#4a9a35'],水:['水','#1c9a98']};
 const KN={食:'食べもの',観:'観光',工:'工業',農:'農業',水:'水産'};
@@ -136,7 +136,10 @@ function throwDice(el,n){el.className=n>2?'many':'';el.innerHTML=Array.from({len
   else{let all=true;for(const d of D){const u=Math.min(1,(now-fin.t-d.i*70)/fin.ms),v=Math.max(0,u),e=1-(1-Math.min(1,v/.9))**2.6;if(u<1)all=false;const q=Q.mul(Q.ax(...d.w,-(1-e)*Math.PI*2),Q.mix(d.q0,d.q1,e))/* 回っていた向きのまま、1回転ぶん進みながら止まる */;put(d,q,fall(v,d.h0),(1-e)*d.x0);for(const[k,b]of[[0,.36],[1,.68]])if(v>=b&&!d.hit[k]){d.hit[k]=1;Snd.fx('clack')}}if(all){alive=false;fin.done()}}
   requestAnimationFrame(tick)};requestAnimationFrame(tick);
  return{kill(){alive=false;el.hidden=true},stop(v){return new Promise(r=>{D.forEach((d,i)=>{d.q0=d.q;d.h0=d.h||.5;d.x0=0;d.hit=[0,0];/* 机を上から見おろす画角。出目は上を向いた面 */d.q1=Q.mul(Q.ax(1,0,0,.62),Q.mul(Q.ax(0,0,1,(i%2?1:-1)*(.2+R()*.3)),TOP[v[i]]))});fin={t:performance.now(),ms:still?1:Math.max(260,980*Math.min(1,spd())),done:r}})}}}
-async function roll(p,n,unit=' マス！'){const max=p.slow>0?2:6,min=p.high>0&&!(p.slow>0)?4:1,v=p.rv=[...Array(n)].map(()=>ri(min,max));if(FAST)return v.reduce((a,b)=>a+b);const el=$('#dice'),t=TOK,D=throwDice(el,n);Snd.fx('dice');
+/* 目的地に手が届くときだけ、ぴったりの目がほんの少し出やすい（はずれのうち、12回に1回を当たりに変える）。社長みんな同じ */
+const NUDGE=1/12;
+function nudge(p,v,min,max){const n=v.length;if(!S.dest||dist(S.dest)[p.node]>n*max||p.node===S.dest)return v;const ok={},hit=s=>ok[s]??(ok[s]=reach(p.node,s,S.loose?S.dest:null).has(S.dest)),sum=a=>a.reduce((x,y)=>x+y);if(hit(sum(v))||R()>=NUDGE)return v;for(let i=0;i<150;i++){const w=v.map(()=>ri(min,max));if(hit(sum(w)))return w}return v}
+async function roll(p,n,unit=' マス！',aim){const max=p.slow>0?2:6,min=p.high>0&&!(p.slow>0)?4:1;let v=[...Array(n)].map(()=>ri(min,max));if(aim)v=nudge(p,v,min,max);p.rv=v;if(FAST)return v.reduce((a,b)=>a+b);const el=$('#dice'),t=TOK,D=throwDice(el,n);Snd.fx('dice');
  if(p.cpu){hideWin();await wait(quickOn()?420:650)}else{setWin(p,'');$('#opts').innerHTML='';$('#txt').textContent='決定で、サイコロを止めます。\n上の面の数だけ進みます。';await new Promise(r=>{adv=()=>{adv=null;r()};$('#next').hidden=false})}
  if(t!==TOK){D.kill();return NEVER}await D.stop(v);if(t!==TOK){D.kill();return NEVER}const s=v.reduce((a,b)=>a+b);await wait(quickOn()?60:260);Snd.fx('land');await pop(s+unit,'y hi',quickOn()?620:750);D.kill();return s}
 /* CPUの行き先の好み */
@@ -173,7 +176,7 @@ async function choose(p,n){const map=reach(p.node,n,S.loose?S.dest:null);const L
   setWin(p,'');$('#opts').innerHTML='';const b=document.createElement('button');b.className='it';b.textContent='ここに行く';b.onclick=done;$('#opts').className='box one gh';$('#opts').append(b,ub);b.focus({preventScroll:true});show();arrows();setTimeout(()=>picks&&see(),60)})}
 /* ---------- 物件 ---------- */
 const pr1=(p,x)=>p.half?Math.round(x.c/2):p.sale>0?Math.round(x.c*p.sale/10)*10:x.c;
-function rows(id,sel,p){return PR[id].map(x=>{const o=S.own[x.id],w=o===undefined?null:S.players[o],c=p?pr1(p,x):x.c,q=sel&&sel.has(x.id);return`<button class="row${w?' own':''}${q?' sel':''}" ${w?`style="--c:${CH[w.ch].d}"`:''} data-v="${x.id}" ${w?'data-own':''}>${pi(x)}<span>${x.n}<small>${GENRE[x.k]}</small></span><span class="n">${fm(c)}</span><span class="y">${x.y}%</span><span class="o">${w?esc(w.name):q?'✓ 買う':sel?'えらぶ':'空き'}</span></button>`}).join('')}
+function rows(id,sel,p){return PR[id].map(x=>{const o=S.own[x.id],w=o===undefined?null:S.players[o],c=p?pr1(p,x):x.c,q=sel&&sel.has(x.id);return`<button class="row${w?' own':''}${q?' sel':''}" ${w?`style="--c:${CH[w.ch].d}"`:''} data-v="${x.id}" ${w?'data-own':''}>${pi(x)}<span>${x.n}<small>${x.far?'秘境の名物':GENRE[x.k]}</small></span><span class="n">${fm(c)}</span><span class="y">${x.y}%</span><span class="o">${w?esc(w.name):q?'✓ 買う':sel?'えらぶ':'空き'}</span></button>`}).join('')}
 async function buy(p,id){const free=()=>PR[id].filter(x=>S.own[x.id]===undefined),cost=x=>pr1(p,x);if(!free().length){await say(p,`${nm(id)}の物件は、もうぜんぶ売り切れです。`);return}
  if(!free().some(x=>cost(x)<=p.money)){await say(p,`${nm(id)}の物件を買いたいけれど、\nお金が足りない…。`);return}
  let got=[];const take=x=>{p.money-=cost(x);S.own[x.id]=idx(p);got.push(x)};
@@ -198,12 +201,15 @@ async function shop2(p){const L=[],c=k=>Math.round(CD[k][3]*(p.half?.5:1)*(.5+.5
  await scene({img:'shop',t:'カードのお店',who:'oba',x:'いらっしゃい！ カードのお店です。\n飴ちゃんもどうぞ！'});const v=await sheet(`<h2>カードのお店<span>持ち金 ${fm(p.money)}</span></h2><div id="list">${L.map((k,i)=>`<button class="row card" data-v="${i}" ${c(k)>p.money?'disabled':''}>${kcard(k)}<span>${CD[k][0]}<small>${CD[k][1]}</small></span><span class="n">${fm(c(k))}</span></button>`).join('')}</div><div id="foot"><button class="btn" data-x>買わない</button></div>`,(s,f)=>{s.querySelectorAll('.row').forEach(b=>b.onclick=()=>f(+b.dataset.v));s.querySelector('[data-x]').onclick=()=>f(-1)},-1);
  if(v>=0){p.money-=c(L[v]);hud();Snd.fx('buy');await getCard(p,L[v],'oba')}else await gain(p,100,'買わないの？ それなら飴ちゃんだけどうぞ。\n100万円も入っているけど、気にしないで。','oba')}
 /* ---------- 目的地 ---------- */
-async function arrive(p){const d=dist(S.dest),v=Math.round((ri(80,160)*100)*(1+.45*(S.y-1))*(S.fin?1.5:1));p.goal++;Snd.rate(1);Snd.duck(.02,2.2);Snd.fx('fan');Snd.play('goal');await arriveScene(p);MD='j';await say(p,`やった！ 援助金 ${fm(v)}！\n${CH[p.ch].l}`);MD='n';if(!FAST)arriveEnd();await gain(p,v);
+async function arrive(p){const d=dist(S.dest),v=Math.round((ri(80,160)*100)*(1+.45*(S.y-1))*(S.dm||1)*(S.fin?1.5:1));p.goal++;Snd.rate(1);Snd.duck(.02,2.2);Snd.fx('fan');Snd.play('goal');await arriveScene(p);MD='j';await say(p,`やった！ 援助金 ${fm(v)}！\n${CH[p.ch].l}`);MD='n';if(!FAST)arriveEnd();await gain(p,v);
  const fq=others(p),far=(fq.length?fq:S.players.filter(q=>q!==p)).sort((a,b)=>d[b.node]-d[a.node]);const m=far.filter(q=>d[q.node]===d[far[0].node]);const q=pick(m);const was=S.sp.p;S.sp.p=idx(q);hud();Snd.fx('bad');lookN(q.node);
  await say(spk(),was===idx(q)?`また${nameOf(q)}はんでっか。\n気ぃ合いますなあ、離れまへんで〜。`:`いちばん遠いんは…${nameOf(q)}はん！\n今日からいっしょに、すっからかんや〜。`);Snd.play(tune());await newDest();lookN(p.node)}
-async function newDest(){const ds=S.players.map(p=>({...dist(p.node)})),k=S.dice>1?1:.65;const C=live().filter(i=>{if(i===S.dest)return false;const L=ds.map(d=>d[i]),a=L.reduce((x,y)=>x+y,0)/L.length;return Math.min(...L)>=5&&a>=11*k&&a<=25*k});const F=live().filter(i=>i!==S.dest&&!S.players.some(p=>p.node===i));const to=pick(C.length?C:F.sort((a,b)=>Math.abs(ds[0][a]-16)-Math.abs(ds[0][b]-16)).slice(0,12));
+/* 目的地までの遠さは、近い・中くらい・遠いをまぜる。遠いほど、着いたときの援助金が大きい */
+const BAND=[[7,16,3,1],[16,28,4,1.2],[28,55,3,1.7]];
+async function newDest(){const ds=S.players.map(p=>({...dist(p.node)})),k=S.dice>1?1:.65,avg=i=>ds.reduce((a,d)=>a+d[i],0)/ds.length,F=live().filter(i=>i!==S.dest&&ds.every(d=>d[i]>=5)),L=BAND.map(([a,b])=>F.filter(i=>{const v=avg(i)/k;return v>=a&&v<b})),w=BAND.map((q,i)=>L[i].length?q[2]*(i===S.db?.4:1):0);
+ let u=R()*w.reduce((a,b)=>a+b,0),n=w.findIndex(v=>(u-=v)<0);if(n<0)n=0;const to=pick(L[n].length?L[n]:F.length?F:live().filter(i=>i!==S.dest));S.db=n;S.dm=BAND[n][3];
  if(!FAST){hideWin();S.dest=null;goal=null;hud();fitAll();const e=$('#pop');e.className='dela y';e.hidden=false;for(let i=0;i<15;i++){e.innerHTML=fl(nm(pick(live())));Snd.fx('slot');await wait(50+i*9)}e.hidden=true}
- S.dest=goal=to;hud();Snd.fx('horn');lookN(to);await say(null,`次の目的地は「${nm(to)}」！${ST[to][2]?'\n'+ST[to][2]:''}`)}
+ S.dest=goal=to;hud();Snd.fx('horn');lookN(to);await say(null,`次の目的地は「${nm(to)}」！${ST[to][2]?'\n'+ST[to][2]:''}`);if(n===2)await say(null,`今回は、平均${Math.round(avg(to))}マスの遠出です。\nそのぶん、援助金は${S.dm}倍！`)}
 /* ---------- スッカラカンのしわざ ---------- */
 async function calm(p){S.sp.big=0;S.sp.k=null;S.sp.mo=0;hud();Snd.play('broke');await say('suka','…あれ？ ワイ、何してましたん？\nすんまへんなあ、おほほ。')}
 async function morph(p){const s=S.sp;s.mo=0;const sc_=$('#scene');const k=s.k=(()=>{let t=R();for(const[n,w]of[['dosuka',.42],['maki',.2],['kaze',.2],['chibi',.18]])if((t-=w)<0)return n;return'dosuka'})();s.big=k==='dosuka'?ri(3,4):ri(2,3);hud();Snd.play(spTune());Snd.fx('bad');buzz(p,600);sc_.style.removeProperty('--g');
@@ -253,8 +259,8 @@ async function turn(p){if(p.away>0){cur=p;INP=null;hud();if(!p.cpu)buzz(p,220);a
  if(p.cpu||FAST){if(!FAST){setWin(p,'');$('#txt').textContent=`${nameOf(p)}の番です。`;await wait(quickOn()?360:500)}const i=think(p);if(i>=0)act=await useCard(p,i);if(act&&act.keep)act=null;if(act&&act.done)return after(p)}
  else{Snd.fx('horn');let used=false;for(;;){lookN(p.node);const d=dist(S.dest)[p.node];const a=await ask(p,`${S.m}月、${nameOf(p)}の番です！\n目的地「${nm(S.dest)}」まで、あと${d}マス。`,[{t:'サイコロをふる',v:'d',d:`サイコロ${dN(p)}つで進みます。${p.ktw>0&&onCo(p,'kt')?'近鉄の沿線なので、目は2倍！':''}${p.high>0&&!(p.slow>0)?'\n細工してあるので、4から6しか出ません。':''}${p.slow>0?'\nのろのろなので、目は2までです…。':''}`},{t:'カードを使う',s:p.cards.length+'枚',v:'c',off:used||!p.cards.length,d:'サイコロの前に、カードを1枚使えます。'},{t:'地図を見る',v:'m',d:'大阪じゅうの駅と物件を見てまわれます。'},{t:'物件と成績',v:'b',d:'自分やライバルの物件、資産、スタンプを見ます。'},{t:'設定',v:'s',d:'音、はやさ、コントローラー、中断はこちら。'}]);
    if(a==='d')break;if(a==='m')await viewMap(p);if(a==='b')await book(p);if(a==='s'){const t=TOK;await menu();if(t!==TOK)return NEVER}if(a==='c'){const i=await cardList(p,'どのカードを使う？',-1);if(+i>=0){act=await useCard(p,+i);if(act&&act.keep){act=null;continue}if(act&&act.done)return after(p);used=true;if(act)break}}}}
- if(!(act&&act.land)){let n;if(act&&act.steps)n=act.steps;else{const k=dN(p)+(act&&act.dice?act.dice-1:0),w=p.ktw>0&&onCo(p,'kt');n=await roll(p,k,w?'の2倍！':undefined);if(w)n*=2}const path=await choose(p,n);lookN(p.node);await walk(p,path);if(act&&act.dice)Snd.play(S.sp.p===idx(p)?spTune():tune())}
- const dst0=S.dest;lookN(p.node);await land(p);if(act&&act.round)await goBack(p,act.round,dst0);if(act&&act.again){await say(p,'もう1回動ける！');const path=await choose(p,await roll(p,dN(p)));lookN(p.node);await walk(p,path);lookN(p.node);await land(p)}return after(p)}
+ if(!(act&&act.land)){let n;if(act&&act.steps)n=act.steps;else{const k=dN(p)+(act&&act.dice?act.dice-1:0),w=p.ktw>0&&onCo(p,'kt');n=await roll(p,k,w?'の2倍！':undefined,!w);if(w)n*=2}const path=await choose(p,n);lookN(p.node);await walk(p,path);if(act&&act.dice)Snd.play(S.sp.p===idx(p)?spTune():tune())}
+ const dst0=S.dest;lookN(p.node);await land(p);if(act&&act.round)await goBack(p,act.round,dst0);if(act&&act.again){await say(p,'もう1回動ける！');const path=await choose(p,await roll(p,dN(p),undefined,true));lookN(p.node);await walk(p,path);lookN(p.node);await land(p)}return after(p)}
 async function after(p){await tickMonth(p);for(const k of['power','slow','high'])if(p[k]>0)p[k]--;if(p.neko>0){p.neko--;await gain(p,ri(3,7)*100*yf(),'まねき猫が、お金を呼びこんだ！')}if(p.tram>0){p.tram--;await gain(p,ri(5,8)*200*yf(),'ちんちん電車に、お客さんがいっぱい！')}
  if(p.dep&&--p.dep.m<=0){const v=p.dep.v;p.dep=null;await gain(p,v,'定期預金が満期になった！\n1.5倍になって戻ってきた。')}if(p.leech&&--p.leech.m<0)p.leech=null;if(S.sp.p===idx(p)&&!(p.away>0)){lookN(p.node);await curse(p)}if(p.guard>0)p.guard--;hud();await regions()}
 function think(p){const c=p.cards,has=k=>c.indexOf(k),d=dist(S.dest)[p.node],sp=S.sp.p===idx(p),lead=[...S.players].sort((a,b)=>total(b)-total(a))[0]!==p;const u=(k,ok)=>has(k)>=0&&ok?has(k):-1;let i;
@@ -300,7 +306,7 @@ const saveNames=()=>{try{localStorage.setItem(OKEY,JSON.stringify({ch:opt.ch,pn:
 const seats=()=>opt.ch.slice(0,opt.hum+opt.cpu).map((c,i)=>({ch:c,name:(opt.pn[i]||'').trim()||CH[c].n,cpu:i>=opt.hum}));
 function toTitle(){TOK++;TINT=null;$('#scene').className='';unpause();$('#op').hidden=true;S=null;cur=null;INP=null;SHARE=false;picks=null;goal=null;adv=null;backFn=null;capture=null;for(const k of['win','scene','modal','hud','ps','dice','left','pop','bmenu','bmap','bz','pad'])$('#'+k).hidden=true;$('#title').hidden=false;title()}
 let atTitle=false;
-function begin(st){$('#op').hidden=true;opOn=null;Snd.init();TOK++;S=st;S.dice=S.dice||2;for(const p of S.players)if(!NODE[p.node])p.node='梅田';if(S.dest&&!ST[S.dest])S.dest=null;setEra(S.era?S.ey||eraY():null);TINT=S.era?ERATINT[eraPos()[0]]:null;$('#title').hidden=true;hud();resize();Cam.z=Cam.base*.7;Cam.all=false;run()}
+function begin(st){$('#op').hidden=true;opOn=null;Snd.init();TOK++;S=st;S.dice=S.dice||2;for(const p of S.players)if(!NODE[p.node])p.node='梅田';for(const k of['trap','toll'])for(const i in S[k]||{})if(!NODE[i])delete S[k][i];if(S.dest&&!ST[S.dest])S.dest=null;setEra(S.era?S.ey||eraY():null);TINT=S.era?ERATINT[eraPos()[0]]:null;$('#title').hidden=true;hud();resize();Cam.z=Cam.base*.7;Cam.all=false;run()}
 /* コントローラーの割り当て。決定ボタンを押した機械を、その社長のものにする */
 let CTL={},capture=null,INP=null,SHARE=false;
 const devName=d=>d==='kb'?'キーボード':d[0]==='g'?`ゲームパッド${+d.slice(1)+1}`:'スマホ';

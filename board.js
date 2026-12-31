@@ -11,7 +11,7 @@ for(const id in ST)NODE[id]={id,t:'st',x:GEO.cell[id][0]*CELL,y:GEO.cell[id][1]*
  for(const[id,x,y]of GEO.sq)NODE[id]={id,t:draw(),x:x*CELL,y:y*CELL,adj:{},sea:id[0]==='s'}}
 /* 機関車の通り道。曲がり角は、線路の絵と同じ半升の円弧でまわる */
 const bend=p=>{const o=[p[0]],R=CELL/2;for(let i=1;i<p.length-1;i++){const[a,b,c]=[p[i-1],p[i],p[i+1]],u=[Math.sign(b[0]-a[0]),Math.sign(b[1]-a[1])],v=[Math.sign(c[0]-b[0]),Math.sign(c[1]-b[1])];if(u[0]===v[0]&&u[1]===v[1])continue;for(let k=0;k<=6;k++){const t=k/6*Math.PI/2,s=1-Math.sin(t),e=1-Math.cos(t);o.push([b[0]-u[0]*R*s+v[0]*R*e,b[1]-u[1]*R*s+v[1]*R*e])}}o.push(p[p.length-1]);return o};
-for(const[k,sea]of[['link',0],['sea',1]])for(const[a,b,q,y]of GEO[k]){const p=q.map(c=>[c[0]*CELL,c[1]*CELL]);LINKS.push({p,sea,a,b,y:y||0,q,r:sea?p:bend(p)})}
+for(const[k,sea]of[['link',0],['sea',1]])for(const[a,b,q,y,z]of GEO[k]){const p=q.map(c=>[c[0]*CELL,c[1]*CELL]);LINKS.push({p,sea,a,b,y:y||0,z:z||1e5,q,r:sea?p:bend(p)})}
 for(const id in NODE)NODE[id].t0=NODE[id].t;
 const nm=id=>ST[id]?id:'',sign=id=>SHORT[id]||id;
 /* 幅優先で全マスまでの距離 */
@@ -59,7 +59,7 @@ const RAIL=railMap(LINKS);let RAILS=[...RAIL.values()].sort((a,b)=>a.y-b.y||a.x-
 /* 何年の路線図にするか。null は現代。まだできていない駅は、線路が先にあればただのマス、なければ地図に出さない */
 let ERA=undefined,TINT=null;const stat={c:document.createElement('canvas'),key:''},mapDirty=()=>stat.key='';
 function setEra(y){if(ERA===y)return;ERA=y;const Y=y===null?9999:y;for(const id in NODE){const o=NODE[id];o.adj={};o.off=true;o.t=o.t0==='st'&&(GEO.open[id]||0)>Y?'byrb'[(id.length*7+id.charCodeAt(0))%4]:o.t0}
- const L=LINKS.filter(e=>e.y<=Y);for(const e of L){const A=NODE[e.a].adj,B=NODE[e.b].adj;if(A[e.b]&&A[e.b].length<=e.r.length)continue;A[e.b]=e.r;B[e.a]=[...e.r].reverse()}
+ const L=LINKS.filter(e=>e.y<=Y&&e.z>Y);for(const e of L){const A=NODE[e.a].adj,B=NODE[e.b].adj;if(A[e.b]&&A[e.b].length<=e.r.length)continue;A[e.b]=e.r;B[e.a]=[...e.r].reverse()}
  const Q=['梅田'];NODE['梅田'].off=false;for(const c of Q)for(const k in NODE[c].adj)if(NODE[k].off){NODE[k].off=false;Q.push(k)}
  const D=L.filter(e=>!NODE[e.a].off);TRACK=new Path2D();FERRY=new Path2D();for(const e of D){const q=e.sea?FERRY:TRACK;e.p.forEach((c,i)=>i?q.lineTo(...c):q.moveTo(...c))}
  RAILS=[...railMap(D).values()].sort((a,b)=>a.y-b.y||a.x-b.x);LIVE=Object.keys(ST).filter(isLive);dcache={};dn=0;mapDirty()}
