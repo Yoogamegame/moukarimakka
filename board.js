@@ -102,7 +102,12 @@ let washes=()=>[],owner=()=>null,flipped=()=>false,marks=()=>[];const sq=t=>flip
 const worth=id=>ST[id][3].reduce((a,s)=>a+s[1],0),SIGNS=Object.keys(ST).sort((a,b)=>worth(b)-worth(a));
 const rr=(c,x,y,w,h,r)=>{c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();c.fill()};
 /* 駅名の札。c は駅の中心に合わせた座標 */
-function plate(c,id,x,y,f=LF,bg='#fff'){c.font='400 '+f+'px '+FONT;const t=sign(id),w=c.measureText(t).width/2+6,h=f*.72;c.fillStyle='rgba(20,20,45,.28)';rr(c,x-w-1,y-h+3,w*2+4,h*2+1,4);c.fillStyle='#1a1020';rr(c,x-w-2,y-h-2,w*2+4,h*2+4,5);c.fillStyle=bg;rr(c,x-w,y-h,w*2,h*2,3.500);const u=owner(id);c.fillStyle=u?u.c:'#e2472e';c.fillRect(x-w,y+h-3,w*2,3);c.fillStyle='#1d2340';c.fillText(t,x,y-.5)}
+function plate(c,id,x,y,f=LF,bg='#fff'){c.font='400 '+f+'px '+FONT;const t=sign(id),w=c.measureText(t).width/2+6,h=f*.72;c.fillStyle='rgba(20,20,45,.28)';rr(c,x-w-1,y-h+3,w*2+4,h*2+1,4);c.fillStyle='#1a1020';rr(c,x-w-2,y-h-2,w*2+4,h*2+4,5);const u=owner(id),own=u&&bg==='#fff';c.fillStyle=own?u.c:bg;rr(c,x-w,y-h,w*2,h*2,3.500);c.fillStyle=u?own?u.d:u.c:'#e2472e';c.fillRect(x-w,y+h-3,w*2,3);if(own){c.lineJoin='round';c.lineWidth=f*.2;c.strokeStyle=u.d;c.strokeText(t,x,y-.5)}c.fillStyle=own?'#fff':'#1d2340';c.fillText(t,x,y-.5)}
+/* 独占した駅は、駅まるごとを社長の色に染めて、旗を立てる */
+const DYE={},dye=w=>{if(DYE[w.i])return DYE[w.i];const a=ATLAS['st_'+w.i],T=a&&a[4]?ATL2:ATL;if(!a||!T)return null;const k=document.createElement('canvas');k.width=a[2];k.height=a[3];const g=k.getContext('2d'),im=()=>g.drawImage(T,a[0],a[1],a[2],a[3],0,0,a[2],a[3]);im();g.globalCompositeOperation='multiply';g.fillStyle=w.c;g.fillRect(0,0,a[2],a[3]);g.globalCompositeOperation='destination-in';im();g.globalCompositeOperation='source-over';return DYE[w.i]=k};
+function stPut(c,id){const w=owner(id),k=w&&dye(w);if(!k)return put1(c,'st_'+(w?w.i:'n'),56,-2);c.drawImage(k,-28,-30,56,56);
+ c.lineJoin=c.lineCap='round';c.strokeStyle='#1a1020';c.lineWidth=4.4;c.beginPath();c.moveTo(0,-20);c.lineTo(0,-45);c.stroke();c.beginPath();c.moveTo(0,-45);c.lineTo(20,-38.500);c.lineTo(0,-31.500);c.closePath();c.lineWidth=4;c.stroke();c.fillStyle=w.c;c.fill();c.strokeStyle='#ffe07a';c.lineWidth=1.9;c.beginPath();c.moveTo(0,-20);c.lineTo(0,-45);c.stroke();c.fillStyle='#fff';c.beginPath();c.arc(6.2,-38.300,2.7,0,7);c.fill()}
+let mono_=null;const monoFx=(id,ch)=>{mono_={id,c:CH[ch],t:clock}};
 function world(c){const[m,n]=mid(),z=Cam.z*DPR;c.setTransform(z,0,0,z*TILT,(m-Cam.x*Cam.z)*DPR,(n-Cam.y*Cam.z*TILT)*DPR)}
 function upright(c,x,y,s=1){const[a,b]=toS(x,y),z=Cam.z*DPR*s;c.setTransform(z,0,0,z,a*DPR,b*DPR)}
 function drawStatic(c){const P=SEA[season],[x0,y0]=toW(-70,-70),[x1,y1]=toW(VW+70,VH+110);const vis=(x,y,r=60)=>x>x0-r&&x<x1+r&&y>y0-r&&y<y1+r*1.6;
@@ -121,14 +126,14 @@ function drawStatic(c){const P=SEA[season],[x0,y0]=toW(-70,-70),[x1,y1]=toW(VW+7
  for(const[L,col]of washes()){c.fillStyle=col;c.globalAlpha=Cam.all?.5:.18;c.beginPath();for(const o of L){c.moveTo(o.x+190,o.y);c.arc(o.x,o.y,190,0,7)}c.fill();c.globalAlpha=1}
  if(Cam.all){// 全体図：線・点・山・名札だけ
   const u=1/Cam.z,tw=Math.max(34,3.6*u);for(const[w,q]of[[tw,'#2a2440'],[tw*.55,'#fffdf6']]){c.strokeStyle=q;c.lineWidth=w;c.stroke(TRACK)}
-  const C={b:'#2f7df0',r:'#ec3324',y:'#ffc21a',s:'#9a48dc'};for(const id in NODE){const o=NODE[id];if(o.off||o.t!=='st'&&u>9)continue;const r=o.t==='st'?Math.max(25,2.5*u):19;c.beginPath();c.arc(o.x,o.y,r,0,7);c.fillStyle='#2a2440';c.fill();c.beginPath();c.arc(o.x,o.y,r*.7,0,7);const w=o.t==='st'&&owner(id);c.fillStyle=o.t==='st'?w?w.c:u>9?'#ff6a4a':'#fff':C[sq(o.t)];c.fill()}
+  const C={b:'#2f7df0',r:'#ec3324',y:'#ffc21a',s:'#9a48dc'};for(const id in NODE){const o=NODE[id];if(o.off||o.t!=='st'&&u>9)continue;const w=o.t==='st'&&owner(id),r=o.t==='st'?Math.max(25,2.5*u)*(w?1.6:1):19;c.beginPath();c.arc(o.x,o.y,r,0,7);c.fillStyle='#2a2440';c.fill();c.beginPath();c.arc(o.x,o.y,r*.7,0,7);c.fillStyle=o.t==='st'?w?w.c:u>9?'#ff6a4a':'#fff':C[sq(o.t)];c.fill()}
   for(const t of STAND)if(t.k==='h'){upright(c,t.x,t.y);put1(c,'h_'+season,t.s,-t.s*OFF.h)}else if(t.w){upright(c,t.x,t.y);put1(c,'lm_'+t.k,t.s*3.4,0)}}
  else{
  // 線路
  const rw=CELL+.8,rh=CELL*TILT+.8;for(const o of RAILS){if(!vis(o.x,o.y,CELL))continue;upright(c,o.x,o.y);put1(c,'rail'+o.m,rw,0,rh)}
  // マス・駅・木・名所を、奥から順に
  const L=[];for(const id in NODE){const o=NODE[id];if(!o.off&&vis(o.x,o.y))L.push(o)}for(const t of STAND)if(vis(t.x,t.y,90)&&(!t.id||isLive(t.id)))L.push(t);L.sort((a,b)=>a.y-b.y);
- for(const o of L){upright(c,o.x,o.y);if(o.t==='st'){const w=owner(o.id);put1(c,'st_'+(w?w.i:'n'),56,-2)}else if(o.t)put1(c,'sq_'+sq(o.t),54,-2);else if(/^[th]$|^t\d$/.test(o.k))put1(c,o.k+'_'+season,o.s,-o.s*OFF[o.k[0]]);else if(/^c\d$/.test(o.k))put1(c,o.k,o.s,-o.s*OFF.c);else put1(c,'lm_'+o.k,o.s,-o.s*OFF.m)}}
+ for(const o of L){upright(c,o.x,o.y);if(o.t==='st')stPut(c,o.id);else if(o.t)put1(c,'sq_'+sq(o.t),54,-2);else if(/^[th]$|^t\d$/.test(o.k))put1(c,o.k+'_'+season,o.s,-o.s*OFF[o.k[0]]);else if(/^c\d$/.test(o.k))put1(c,o.k,o.s,-o.s*OFF.c);else put1(c,'lm_'+o.k,o.s,-o.s*OFF.m)}}
  // 駅名の看板
  const big=Cam.all?Math.max(1.16,.7/Cam.z):1,put=[];c.textAlign='center';c.textBaseline='middle';
  for(const id of(big>1.15?SIGNS:LIVE)){const o=NODE[id];if(!vis(o.x,o.y,90)||!isLive(id))continue;if(big>1.15){const[a,b]=toS(o.x,o.y),w=(sign(id).length*10.5+17)*big*Cam.z,h=23*big*Cam.z;if(id!==goal&&put.some(q=>Math.abs(q[0]-a)<q[2]+w&&Math.abs(q[1]-b)<h*2))continue;put.push([a,b,w])}upright(c,o.x,o.y,big);big>1.15?plate(c,id,0,-29,18.5):plate(c,id,SPOT[id][0],SPOT[id][1])}
@@ -154,6 +159,8 @@ function render(t){const dt=Math.min(.05,(t-last)/1000||.016);last=t;clock+=dt;
  const key=[season,VW,VH,DPR].join();let p=stat.key===key?place():null;
  if(!p||p[0]>0||p[1]>0||p[0]+p[2]<VW||p[1]+p[3]<VH||p[4]>2.6||(still&&Math.abs(p[4]-1)>.0005)){const M=Math.round(Math.max(VW,VH)*.17),w=Math.round((VW+2*M)*DPR),h=Math.round((VH+2*M)*DPR),o=[VW,VH];if(stat.c.width!==w||stat.c.height!==h){stat.c.width=w;stat.c.height=h}const z0=Cam.z;if(Cam.free&&!still&&!Cam.all&&stat.v)Cam.z=Math.max(ZMIN()*.8,Math.min(z0,z0*(z0<stat.v.z*.999?.72:1)));stat.v={x:Cam.x,y:Cam.y,z:Cam.z,m,n,M};VW+=2*M;VH+=2*M;try{drawStatic(stat.c.getContext('2d'))}finally{[VW,VH]=o;Cam.z=z0}stat.key=key;p=place()}
  cx.setTransform(1,0,0,1,0,0);if(Math.abs(p[4]-1)<.0005)cx.drawImage(stat.c,Math.round(p[0]*DPR),Math.round(p[1]*DPR));else cx.drawImage(stat.c,p[0]*DPR,p[1]*DPR,p[2]*DPR,p[3]*DPR);
+ // 独占した瞬間：駅がはずんで、社長の色の輪が広がる
+ if(mono_){const v=clock-mono_.t,o=NODE[mono_.id];if(v>1.5||!o||Cam.all)mono_=null;else{world(cx);for(const d of[0,.16,.32]){const q=(v-d)/.8;if(q<=0||q>=1)continue;cx.beginPath();cx.arc(o.x,o.y,28+150*(1-(1-q)**2),0,7);cx.globalAlpha=1-q;cx.strokeStyle=d===.16?'#fff':mono_.c.c;cx.lineWidth=15*(1-q)+2;cx.stroke()}cx.globalAlpha=1;upright(cx,o.x,o.y,1+1.1*Math.exp(-3.4*v)*Math.abs(Math.cos(v*8)));stPut(cx,o.id)}}
  // 行き先をえらぶ間は、行けないところを暗くする
  const pk=picks&&picks.map.size?picks:null;if(pk){pk.t0??=clock;cx.fillStyle=`rgba(8,12,48,${.3*Math.min(1,(clock-pk.t0)*4)})`;cx.fillRect(0,0,cv.width,cv.height)}
  // 目的地
@@ -165,7 +172,7 @@ function render(t){const dt=Math.min(.05,(t-last)/1000||.016);last=t;clock+=dt;
   if(path){world(cx);cx.lineJoin=cx.lineCap='round';cx.setLineDash([.1,17]);cx.lineDashOffset=-(clock*26)%17.1;cx.beginPath();let f=1;for(let i=1;i<path.length;i++)NODE[path[i-1]].adj[path[i]].forEach((q,j)=>{if(i===1||j){f?cx.moveTo(...q):cx.lineTo(...q);f=0}});cx.globalAlpha=dim;cx.strokeStyle='rgba(20,26,60,.7)';cx.lineWidth=11.5;cx.stroke();cx.strokeStyle='#ffe680';cx.lineWidth=7.5;cx.stroke();cx.setLineDash([])}
   const L=[...pk.map.keys()].map(id=>NODE[id]).sort((a,b)=>a.y-b.y);cx.globalAlpha=dim;
   // 行ける所は細い光の輪だけ。えらんでいる所は、少し大きくて、だいだいの輪
-  const glow=(o,sel)=>{const g=sel?1.16:1.03,u=.5+.5*Math.sin(clock*2.6);upright(cx,o.x,o.y,g);const e=sel?3.8:3+.8*u;cx.fillStyle=sel?'#ff8a1e':`rgba(255,240,150,${.75+.25*u})`;rr(cx,-18-e,-19-e,36+e*2,35+e*2,8+e*.5);if(o.t==='st'){const w=owner(o.id);put1(cx,'st_'+(w?w.i:'n'),56,-2)}else put1(cx,'sq_'+sq(o.t),54,-2)};
+  const glow=(o,sel)=>{const g=sel?1.16:1.03,u=.5+.5*Math.sin(clock*2.6);upright(cx,o.x,o.y,g);const e=sel?3.8:3+.8*u;cx.fillStyle=sel?'#ff8a1e':`rgba(255,240,150,${.75+.25*u})`;rr(cx,-18-e,-19-e,36+e*2,35+e*2,8+e*.5);if(o.t==='st')stPut(cx,o.id);else put1(cx,'sq_'+sq(o.t),54,-2)};
   if(Cam.all){for(const o of L){upright(cx,o.x,o.y);const q=(o.t==='st'?6.5:5)/Cam.z;cx.beginPath();cx.arc(0,0,q,0,7);cx.fillStyle='#ffe23c';cx.fill();cx.lineWidth=1.5/Cam.z;cx.strokeStyle='#fff';cx.stroke()}}else for(const o of L)if(o.id!==sel)glow(o);
   cx.textAlign='center';cx.textBaseline='middle';for(const o of L)if(o.t==='st'&&o.id!==sel&&!Cam.all){upright(cx,o.x,o.y);plate(cx,o.id,SPOT[o.id][0],SPOT[o.id][1],LF,'#fff3b4')}
   /* 1マスずつ進めている電車・残りのマス・つぎに行ける向きの矢印 */
